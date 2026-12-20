@@ -5,6 +5,9 @@
     },
     "twilio-docs": {
       "url": "https://mcp.twilio.com/docs"
+    },
+    "mcp-protocol-docs": {
+      "url": "https://modelcontextprotocol.io/mcp"
     }
   }
 }

@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "mcp-typescript-sdk-skills": {
+      "commit": "be37b5cdb5842d3ba256162956489f1fdc06ab3a",
+      "computedHash": "c4fb251b3584492271bd635f9e52e74d18cc2096accf8a74889ae40c82eb9f0d",
+      "installMode": "copy",
+      "skillPath": "skills/mcp-typescript-sdk-skills/SKILL.md",
+      "source": "modelcontextprotocol/typescript-sdk",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
