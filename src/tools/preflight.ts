@@ -5,7 +5,7 @@ import {
   type SendGridClient,
   type SendGridMailSendPayload,
 } from '../client';
-import { ensureSafeToolRegistration } from './tool_utils';
+import { registerSendgridTool } from './tool_utils';
 import {
   PreflightOutputSchema,
   SendWithPreflightOutputSchema,
@@ -652,9 +652,9 @@ export function registerPreflightTools(
   server: McpServer,
   client: SendGridClient,
 ) {
-  ensureSafeToolRegistration(server);
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'validate_send_request',
     {
       description:
@@ -689,7 +689,8 @@ export function registerPreflightTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'send_with_preflight',
     {
       description:

@@ -67,11 +67,13 @@ Quick map (SDK v2):
 
 ## This repo
 
-- Runtime: Bun, `@modelcontextprotocol/server@2`, `zod@4`. Read `package.json` for the installed versions.
+- Runtime: Bun, `@modelcontextprotocol/server@2.6.0`, `zod@4.6.7`. Read `package.json` for the installed versions.
 - Default transport: stdio (`serveStdio` in `src/index.ts`). Optional Streamable HTTP: `MCP_TRANSPORT=http` → `createMcpHandler` + `Bun.serve` in `src/http.ts`. HTTP is web-standard `fetch`, not Express.
-- Tool registration goes through `ensureSafeToolRegistration` in `src/tools/tool_utils.ts`. The wrapper still names the second handler argument `extra` and reads abort from `extra.mcpReq.signal`. That is the v2 request context, not v1 `extra.signal`.
+- Tool registration goes through `registerSendgridTool` in `src/tools/tool_utils.ts`. The wrapper still names the second handler argument `extra` and reads abort from `extra.mcpReq.signal`. That is the v2 request context, not v1 `extra.signal`.
 - Mutations require `confirmToken="CONFIRM"`. `READ_ONLY=true` blocks send and mutating tools. There is no `mutation-gate.ts` and no elicitation gate. Do **not** paste v1 `server.elicitInput` / `extra.signal` snippets from old skills.
-- Skills over MCP (`./ext/skills`) is not in `@modelcontextprotocol/server@2.3.1`. After an SDK bump, follow `mcp-typescript-sdk-skills` and check the export before writing code. This server does not publish skills yet. Do not hand-write `skills/list` or `skill://` resources.
+- Skills over MCP: `loadSendgridSkills` in `src/mcp_skills.ts` loads `skills/` and `buildServer` passes the catalog in `extensions`. Do not hand-write `skills/list` or `skill://` resources.
+- MCP Events: `src/mcp_events.ts` registers emit-only `sendgrid.event`. The local webhook receiver emits captured payloads. Existing poll tools stay. Do not enable OpenTelemetry unless asked.
+- SDK diagnostics go through `sdkLogger` in `src/logger.ts` (stderr). Do not pass `openTelemetry: true`.
 - Sampling / `createMessage` / `roots` are sunset in v2 — do not add them.
 - SSE / WebSocket transports are gone — do not generate them.
 

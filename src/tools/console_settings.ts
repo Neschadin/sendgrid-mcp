@@ -16,9 +16,9 @@ import {
   TrackingSettingsListOutputSchema,
 } from './output_schemas';
 import {
-  ensureSafeToolRegistration,
   ListPagingInputFields,
   ReadInputFields,
+  registerSendgridTool,
 } from './tool_utils';
 
 const ConfirmTokenSchema = z
@@ -56,9 +56,9 @@ export function registerConsoleSettingsTools(
   server: McpServer,
   client: SendGridClient,
 ) {
-  ensureSafeToolRegistration(server);
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_enforced_tls',
     {
       description:
@@ -76,7 +76,8 @@ export function registerConsoleSettingsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_mail_settings',
     {
       description:
@@ -103,7 +104,8 @@ export function registerConsoleSettingsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_mail_setting',
     {
       description: 'Read one SendGrid mail setting by name.',
@@ -121,7 +123,8 @@ export function registerConsoleSettingsTools(
       ),
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_tracking_settings',
     {
       description:
@@ -145,7 +148,8 @@ export function registerConsoleSettingsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_tracking_setting',
     {
       description: 'Read one SendGrid tracking setting by name.',
@@ -163,7 +167,8 @@ export function registerConsoleSettingsTools(
       ),
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_inbound_parse_settings',
     {
       description: 'List inbound parse (receive email webhook) settings.',
@@ -185,7 +190,8 @@ export function registerConsoleSettingsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'update_mail_setting',
     {
       description:
@@ -215,7 +221,8 @@ export function registerConsoleSettingsTools(
     }),
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'update_tracking_setting',
     {
       description:
@@ -245,7 +252,8 @@ export function registerConsoleSettingsTools(
     }),
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'create_inbound_parse_setting',
     {
       description:
@@ -275,7 +283,8 @@ export function registerConsoleSettingsTools(
     }),
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'update_inbound_parse_setting',
     {
       description: 'Update inbound parse setting for a hostname.',
@@ -305,7 +314,8 @@ export function registerConsoleSettingsTools(
     }),
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'delete_inbound_parse_setting',
     {
       description: 'Delete inbound parse setting by hostname.',

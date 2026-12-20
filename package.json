@@ -29,6 +29,7 @@
   "files": [
     "bin",
     "src",
+    "skills",
     "!**/*.test.ts",
     "MCP_TOOLS.md",
     "LICENSE",
@@ -55,11 +56,12 @@
     "prepack": "bun test && bun run typecheck"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.3.1",
-    "zod": "4.6.6"
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/bun": "1.4.3",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@types/bun": "1.5.0",
     "oxlint": "1.87.0",
     "typescript": "7.0.2"
   }

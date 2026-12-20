@@ -2,10 +2,10 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { isSendGridApiError, type SendGridClient } from '../client';
 import {
-  ensureSafeToolRegistration,
   formatToolError,
   ListPagingInputFields,
   ReadInputFields,
+  registerSendgridTool,
   ResponseFormatSchema,
 } from './tool_utils';
 import {
@@ -156,12 +156,12 @@ export function registerDiagnosticsTools(
   server: McpServer,
   client: SendGridClient,
 ) {
-  ensureSafeToolRegistration(server);
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'search_message_activity',
     {
       description:
-        'Search SendGrid Email Activity (GET /v3/messages). Pass xMessageId for the Mail Send x-message-id header; it is compiled to msg_id LIKE. offset is not supported by this API. On 403/404, or an empty EU Activity result, falls back to POST /v3/logs.',
+        'Search SendGrid Email Activity (GET /v3/messages). Pass xMessageId for the Mail Send x-message-id header; it is compiled to msg_id LIKE. offset is not supported by this API. Rate limit is 6 requests per minute. On 403/404, or an empty EU Activity result, falls back to POST /v3/logs.',
       inputSchema: z
         .object({
           query: z
@@ -251,7 +251,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_message_activity',
     {
       description:
@@ -286,7 +287,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_event_webhooks',
     {
       description:
@@ -337,7 +339,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_event_webhook',
     {
       description: 'Get one Event Webhook config by ID from SendGrid.',
@@ -357,7 +360,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'update_event_webhook',
     {
       description:
@@ -441,7 +445,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'toggle_event_webhook_signature',
     {
       description:
@@ -493,7 +498,8 @@ export function registerDiagnosticsTools(
     oauthTokenUrl: z.string().nullable().optional(),
   };
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'manage_event_webhook',
     {
       description:
@@ -607,7 +613,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_webhook_receiver_status',
     {
       description:
@@ -621,7 +628,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_received_webhook_events',
     {
       description:
@@ -670,7 +678,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'clear_received_webhook_events',
     {
       description: 'Clear locally captured SendGrid Event Webhook payloads.',
@@ -698,7 +707,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'classify_sendgrid_error',
     {
       description:
@@ -746,7 +756,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'triage_delivery_issue',
     {
       description:
@@ -1012,7 +1023,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'analyze_engagement_anomalies',
     {
       description:
@@ -1180,7 +1192,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_asm_groups',
     {
       description:
@@ -1205,7 +1218,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'create_asm_group',
     {
       description:
@@ -1231,7 +1245,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_suppressions',
     {
       description:
@@ -1292,7 +1307,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'check_suppression',
     {
       description:
@@ -1373,7 +1389,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_email_stats',
     {
       description:
@@ -1448,7 +1465,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_categories',
     {
       description:
@@ -1475,7 +1493,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'search_email_logs',
     {
       description:
@@ -1506,7 +1525,8 @@ export function registerDiagnosticsTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'delete_suppression',
     {
       description:

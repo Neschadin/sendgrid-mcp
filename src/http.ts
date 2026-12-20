@@ -9,7 +9,7 @@ import {
   type McpServer,
 } from '@modelcontextprotocol/server';
 import type { HttpEndpointConfig } from './config';
-import { logError, logInfo } from './logger';
+import { logError, logInfo, sdkLogger } from './logger';
 
 function tokenEquals(presented: string, expected: string): boolean {
   const left = Buffer.from(presented);
@@ -53,6 +53,7 @@ export function createHttpFetch(options: {
   const handler = createMcpHandler(options.factory, {
     legacy: 'stateless',
     onerror: options.onerror,
+    logger: sdkLogger,
   });
   const hosts =
     options.http.allowedHosts.length > 0

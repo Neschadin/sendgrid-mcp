@@ -41,3 +41,19 @@ export function logWarn(message: string): void {
 export function logError(message: string): void {
   log('error', message);
 }
+
+function formatSdkArgs(args: unknown[]): string {
+  return args
+    .map((arg) => (typeof arg === 'string' ? arg : JSON.stringify(arg)))
+    .join(' ');
+}
+
+/** SDK diagnostics sink. stdout stays reserved for MCP JSON-RPC. */
+export const sdkLogger = {
+  debug: (...args: unknown[]) => {
+    logDebug(formatSdkArgs(args));
+  },
+  warn: (...args: unknown[]) => {
+    logWarn(formatSdkArgs(args));
+  },
+};

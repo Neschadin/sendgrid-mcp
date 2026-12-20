@@ -13,7 +13,7 @@ import {
   runSendPreflight,
   toMailSendPayload,
 } from './preflight';
-import { ensureSafeToolRegistration, SEND_PREFLIGHT_HINT } from './tool_utils';
+import { registerSendgridTool, SEND_PREFLIGHT_HINT } from './tool_utils';
 
 const ConfirmTokenSchema = z
   .literal('CONFIRM')
@@ -25,13 +25,13 @@ export function registerEmailTools(
   defaultFromEmail: string,
   defaultFromName: string,
 ) {
-  ensureSafeToolRegistration(server);
   const RecipientSchema = z.object({
     email: z.email(),
     name: z.string().optional(),
   });
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'send_email_advanced',
     {
       description:
@@ -58,7 +58,8 @@ export function registerEmailTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'send_template_email_advanced',
     {
       description:
@@ -153,7 +154,8 @@ export function registerEmailTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'send_sandbox_email',
     {
       description:
@@ -187,7 +189,8 @@ export function registerEmailTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'create_batch_id',
     {
       description:
@@ -205,7 +208,8 @@ export function registerEmailTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'schedule_email',
     {
       description:
@@ -268,7 +272,8 @@ export function registerEmailTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_scheduled_sends',
     {
       description:
@@ -289,7 +294,8 @@ export function registerEmailTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_scheduled_send',
     {
       description:
@@ -308,7 +314,8 @@ export function registerEmailTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'pause_scheduled_send',
     {
       description: 'Pause a scheduled send batch by batch ID.',
@@ -330,7 +337,8 @@ export function registerEmailTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'resume_scheduled_send',
     {
       description:
@@ -353,7 +361,8 @@ export function registerEmailTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'cancel_scheduled_send',
     {
       description:
@@ -376,7 +385,8 @@ export function registerEmailTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'send_test_email',
     {
       description:

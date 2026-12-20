@@ -20,9 +20,9 @@ import {
   VerifiedSendersListOutputSchema,
 } from './output_schemas';
 import {
-  ensureSafeToolRegistration,
   ListPagingInputFields,
   ReadInputFields,
+  registerSendgridTool,
 } from './tool_utils';
 
 const ConfirmTokenSchema = z
@@ -30,9 +30,9 @@ const ConfirmTokenSchema = z
   .describe('Safety token required for mutating SendGrid account settings');
 
 export function registerAccountTools(server: McpServer, client: SendGridClient) {
-  ensureSafeToolRegistration(server);
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_account_info',
     {
       description:
@@ -46,7 +46,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_user_profile',
     {
       description: 'Read SendGrid user profile (company, address, contact fields).',
@@ -59,7 +60,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_user_credits',
     {
       description: 'Read SendGrid account email credits/quota overview.',
@@ -72,7 +74,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_scopes',
     {
       description:
@@ -95,7 +98,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_subusers',
     {
       description:
@@ -146,7 +150,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_verified_senders',
     {
       description: 'List verified sender identities configured in SendGrid.',
@@ -176,7 +181,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_verified_sender',
     {
       description: 'Read one verified sender identity by ID.',
@@ -189,7 +195,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_authenticated_domains',
     {
       description:
@@ -212,7 +219,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_authenticated_domain',
     {
       description: 'Read one authenticated domain record by ID.',
@@ -225,7 +233,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_branded_links',
     {
       description: 'List link branding (click-tracking domain) records.',
@@ -247,7 +256,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_branded_link',
     {
       description: 'Read one branded link record by ID.',
@@ -260,7 +270,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_alerts',
     {
       description:
@@ -283,7 +294,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_alert',
     {
       description: 'Read one SendGrid alert by ID.',
@@ -296,7 +308,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'create_verified_sender',
     {
       description:
@@ -348,7 +361,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'resend_verified_sender_verification',
     {
       description: 'Resend verification email for a verified sender identity.',
@@ -370,7 +384,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'delete_verified_sender',
     {
       description: 'Delete a verified sender identity by ID.',
@@ -389,7 +404,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'create_authenticated_domain',
     {
       description:
@@ -435,7 +451,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'validate_authenticated_domain',
     {
       description:
@@ -455,7 +472,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     }),
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'validate_branded_link',
     {
       description:
@@ -472,7 +490,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     }),
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'update_branded_link',
     {
       description:
@@ -495,7 +514,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'create_alert',
     {
       description:
@@ -521,7 +541,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'update_alert',
     {
       description: 'Update an existing SendGrid alert by ID.',
@@ -547,7 +568,8 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'delete_alert',
     {
       description: 'Delete a SendGrid alert by ID.',

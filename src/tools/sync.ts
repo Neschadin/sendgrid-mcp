@@ -5,7 +5,7 @@ import {
   jsonReadResult,
   SyncTemplateIdsOutputSchema,
 } from './output_schemas';
-import { ensureSafeToolRegistration } from './tool_utils';
+import { registerSendgridTool } from './tool_utils';
 
 const ConstantsPathSchema = z
   .string()
@@ -41,8 +41,8 @@ function parseTemplatesFromSource(source: string): Record<string, string> {
 }
 
 export function registerSyncTools(server: McpServer, client: SendGridClient) {
-  ensureSafeToolRegistration(server);
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'sync_template_ids',
     {
       description: [

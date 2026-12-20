@@ -52,6 +52,8 @@ Every tool also accepts `onBehalfOf`. The value `"parent"` skips `SENDGRID_ON_BE
 
 Handshake `instructions` repeat the region, API base, from address, and the workflow above. A tool call with more than 10000 combined array elements and object members is rejected. Results replace `oauth_client_secret` and `api_key` values with a length marker.
 
+Hosts that support Skills over MCP can load the runbooks in [`skills/`](./skills). On protocol 2026-07-28, clients that support MCP Events can subscribe to `sendgrid.event` for payloads captured by the local webhook receiver.
+
 ### Remote HTTP
 
 Leave `MCP_TRANSPORT` unset for stdio. Set `MCP_TRANSPORT=http` to serve Streamable HTTP on `/mcp` (`/health` is unauthenticated).
@@ -82,7 +84,7 @@ Off until `SENDGRID_EVENT_WEBHOOK_PORT` is set. The buffer is in-memory (default
 | `SENDGRID_EVENT_WEBHOOK_REQUIRE_SIGNATURE` | `false`                   |
 | `SENDGRID_EVENT_WEBHOOK_PUBLIC_KEY`        | required when signature is required |
 
-Point the SendGrid Event Webhook URL at the tunnel, for example `https://<ngrok-host>/sendgrid/events`. Read what arrived with `sendgrid_get_received_webhook_events` and `sendgrid_get_webhook_receiver_status`. Create or test the SendGrid-side webhook with `sendgrid_manage_event_webhook`.
+Point the SendGrid Event Webhook URL at the tunnel, for example `https://<ngrok-host>/sendgrid/events`. Read what arrived with `sendgrid_get_received_webhook_events` and `sendgrid_get_webhook_receiver_status`. Create or test the SendGrid-side webhook with `sendgrid_manage_event_webhook`. On protocol 2026-07-28, MCP Events clients can subscribe to `sendgrid.event` for the same buffer.
 
 ## MCP client setup
 
@@ -144,7 +146,7 @@ Restart the client after changing MCP config.
 - Send tools can enqueue real mail. They do not ask for `confirmToken`. Use `sendgrid_send_with_preflight`, or set `READ_ONLY=true`.
 - Tools that change SendGrid (templates, suppressions, webhooks, domains, settings, scheduled-send pause/cancel) require `confirmToken` `"CONFIRM"`.
 - `READ_ONLY=true` blocks both sends and those mutations before the HTTP call.
-- Email Activity (`/v3/messages`) may require the [Email Activity add-on](https://www.twilio.com/docs/sendgrid/api-reference/email-activity/filter-all-messages).
+- Email Activity (`/v3/messages`) may require the [Email Activity add-on](https://www.twilio.com/docs/sendgrid/api-reference/email-activity/filter-all-messages). The Activity API rate limit is 6 requests per minute.
 
 ## Development
 
@@ -168,6 +170,7 @@ bun run inspect
 ## Docs
 
 - [MCP_TOOLS.md](./MCP_TOOLS.md) — tools, runbooks, risk matrix
+- [skills/](./skills) — Skills over MCP runbooks
 - [SendGrid API reference](https://www.twilio.com/docs/sendgrid/api-reference)
 - [SendGrid for developers](https://www.twilio.com/docs/sendgrid/for-developers)
 

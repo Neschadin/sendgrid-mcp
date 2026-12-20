@@ -25,7 +25,7 @@ When a new endpoint is in scope, implement the HTTP wrapper in `src/client.ts` a
 
 ## Naming and registration
 
-- Internal register names are unprefixed; `ensureSafeToolRegistration` exposes them as `sendgrid_<name>`.
+- Internal register names are unprefixed; `registerSendgridTool` exposes them as `sendgrid_<name>`.
 - Keep existing tool names and contracts stable. Add tools; do not silently rename or reshape current ones.
 - `inputSchema` is a full `z.object({...})`. Read tools expose `outputSchema` and return `structuredContent`.
 - List tools use the shared paging fields and return `total_count`, `count`, `offset`, `has_more`, `next_offset`.

@@ -1,7 +1,11 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { SendGridClient } from '../client';
-import { ensureSafeToolRegistration, ListPagingInputFields, ReadInputFields } from './tool_utils';
+import {
+  ListPagingInputFields,
+  ReadInputFields,
+  registerSendgridTool,
+} from './tool_utils';
 import {
   ListTemplatesOutputSchema,
   TemplateHtmlOutputSchema,
@@ -23,14 +27,14 @@ export function registerTemplateTools(
   server: McpServer,
   client: SendGridClient,
 ) {
-  ensureSafeToolRegistration(server);
   const TemplateName = z
     .string()
     .min(1)
     .max(100)
     .describe('Template name (max 100 chars)');
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'list_templates',
     {
       description:
@@ -69,7 +73,8 @@ export function registerTemplateTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'rename_template',
     {
       description:
@@ -96,7 +101,8 @@ export function registerTemplateTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'rename_templates_bulk',
     {
       description:
@@ -322,7 +328,8 @@ export function registerTemplateTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'get_template_html',
     {
       description:
@@ -387,7 +394,8 @@ export function registerTemplateTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'create_template',
     {
       description: 'Create a new dynamic template with a first version',
@@ -432,7 +440,8 @@ export function registerTemplateTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'update_template_html',
     {
       description:
@@ -483,7 +492,8 @@ export function registerTemplateTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'activate_template_version',
     {
       description:
@@ -511,7 +521,8 @@ export function registerTemplateTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'prune_inactive_template_versions',
     {
       description:
@@ -579,7 +590,8 @@ export function registerTemplateTools(
     },
   );
 
-  server.registerTool(
+  registerSendgridTool(
+    server,
     'delete_template',
     {
       description:

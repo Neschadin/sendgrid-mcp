@@ -1,57 +1,15 @@
 #!/usr/bin/env bun
-import { McpServer } from '@modelcontextprotocol/server';
-import {
-  serveStdio,
-  StdioServerTransport,
-} from '@modelcontextprotocol/server/stdio';
-import { version } from '../package.json';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { SendGridClient } from './client';
-import {
-  buildServerInstructions,
-  loadConfig,
-  MAX_TOOL_INPUT_ELEMENTS,
-} from './config';
+import { buildServerInstructions, loadConfig } from './config';
 import { startHttpServer } from './http';
 import { logError, logInfo, logWarn } from './logger';
-import { registerDiagnosticsTools } from './tools/diagnostics';
-import { registerEmailTools } from './tools/email';
-import { registerPreflightTools } from './tools/preflight';
-import { registerSyncTools } from './tools/sync';
-import { registerTemplateTools } from './tools/templates';
-import { registerAccountTools } from './tools/account';
-import { registerConsoleSettingsTools } from './tools/console_settings';
+import { loadSendgridSkills } from './mcp_skills';
+import { buildServer } from './server';
 import {
   startWebhookReceiverFromEnv,
   stopWebhookReceiver,
 } from './webhook_receiver';
-
-function buildServer(
-  client: SendGridClient,
-  fromEmail: string,
-  fromName: string,
-  instructions: string,
-): McpServer {
-  const server = new McpServer(
-    {
-      name: 'sendgrid-mcp-server',
-      version,
-    },
-    {
-      instructions,
-      maxToolInputElements: MAX_TOOL_INPUT_ELEMENTS,
-    },
-  );
-
-  registerTemplateTools(server, client);
-  registerEmailTools(server, client, fromEmail, fromName);
-  registerPreflightTools(server, client);
-  registerDiagnosticsTools(server, client);
-  registerSyncTools(server, client);
-  registerAccountTools(server, client);
-  registerConsoleSettingsTools(server, client);
-
-  return server;
-}
 
 async function main() {
   const env = loadConfig();
@@ -68,8 +26,21 @@ async function main() {
     preferEmailLogs: env.preferEmailLogs,
   });
   const instructions = buildServerInstructions(env);
-  const factory = () =>
-    buildServer(client, env.fromEmail, env.fromName, instructions);
+  const skills = await loadSendgridSkills();
+  const factory = () => {
+    const server = buildServer(
+      client,
+      env.fromEmail,
+      env.fromName,
+      instructions,
+      skills,
+    );
+    server.server.onclose = () => {
+      logInfo('Transport closed');
+      stopWebhookReceiver();
+    };
+    return server;
+  };
 
   if (env.transport === 'http' && env.http) {
     const endpoint = startHttpServer({ factory, http: env.http });
@@ -95,27 +66,11 @@ async function main() {
     return;
   }
 
-  // serveStdio owns onclose. Wrap close so the webhook listener (a keep-alive
-  // handle) is released when stdin ends or the process is signalled.
-  const transport = new StdioServerTransport();
-  const closeTransport = transport.close.bind(transport);
-  transport.close = async () => {
-    try {
-      await closeTransport();
-    } finally {
-      logInfo('Transport closed');
-      stopWebhookReceiver();
-    }
-  };
-
-  const handle = serveStdio(factory,
-    {
-      transport,
-      onerror: (error) => {
-        logError(`MCP transport error: ${error.message}`);
-      },
+  const handle = serveStdio(factory, {
+    onerror: (error) => {
+      logError(`MCP transport error: ${error.message}`);
     },
-  );
+  });
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {

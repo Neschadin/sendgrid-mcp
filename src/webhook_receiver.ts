@@ -1,4 +1,5 @@
 import { logDebug, logInfo, logWarn } from './logger';
+import { emitCapturedWebhookEvents } from './mcp_events';
 
 export interface ReceivedWebhookEvent {
   receivedAt: string;
@@ -314,6 +315,7 @@ export function startWebhookReceiverFromEnv() {
 
         pushStoredEvents(normalized, runtime.maxStoredEvents);
         lastError = undefined;
+        void emitCapturedWebhookEvents(normalized);
 
         if (runtime.verbose) {
           const types = normalized.map((item) => eventTypeOf(item.payload));

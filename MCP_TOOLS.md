@@ -5,6 +5,8 @@ Out of scope: contact/list marketing CRUD.
 
 **Handshake metadata (v2):** Server name is `sendgrid-mcp-server`. The handshake `instructions` carry the safe-send and delivery workflow for this process (region, API base, from address). All tools are exposed as `sendgrid_<name>`. Mutating tools with required `confirmToken` automatically append `Requires confirmToken="CONFIRM".` to the tool `description`. Read tools expose `outputSchema`, `structuredContent`, optional `response_format` (`markdown`|`json`), and list pagination metadata (`total_count`, `count`, `offset`, `has_more`, `next_offset`). A tool call whose arguments contain more than 10000 combined array elements and object members is rejected before the handler runs. Tool results redact `oauth_client_secret` and `api_key`.
 
+The server also publishes four Skills over MCP (`io.modelcontextprotocol/skills`) from `skills/`: `sendgrid-safe-send`, `sendgrid-delivery-incident`, `sendgrid-webhook-operations`, `sendgrid-account-audit`. Hosts that support the extension can list and load them; Cursor currently does not. On protocol 2026-07-28 the server advertises MCP Events (`sendgrid.event`) for webhook payloads captured by the local receiver. Existing poll tools stay the contract for hosts without Events.
+
 ## Core Runbooks
 
 ### Runbook: Safe Send
@@ -19,7 +21,7 @@ Out of scope: contact/list marketing CRUD.
 1. `sendgrid_search_message_activity` / `sendgrid_get_message_activity` (or `sendgrid_search_email_logs` when Activity is empty or 403, especially on EU)
 2. `sendgrid_check_suppression` and `sendgrid_list_suppressions`; lift a hit with `sendgrid_delete_suppression`
 3. `sendgrid_triage_delivery_issue`
-4. If webhook exists: `sendgrid_get_received_webhook_events` + `sendgrid_analyze_engagement_anomalies`
+4. If webhook exists: `sendgrid_get_received_webhook_events` + `sendgrid_analyze_engagement_anomalies`. On protocol 2026-07-28 a client that supports MCP Events can subscribe to `sendgrid.event` instead of polling.
 
 ### Runbook: Webhook Operations
 
@@ -187,7 +189,7 @@ Out of scope: contact/list marketing CRUD.
 - **Purpose:** Query Email Activity (`GET /v3/messages`) by SendGrid query syntax.
 - **Inputs:** `query` and/or `xMessageId`, optional `limit`. `offset` above 0 is rejected: this API has no offset.
 - **Typical flow:** Identify affected messages in an incident. Pass the Mail Send `x-message-id` response header as `xMessageId`; it is compiled to `msg_id LIKE '<id>%'`.
-- **Caveats:** May require the Email Activity add-on. `limit` is 1–1000. There is no cursor. On 403/404, and on an empty result when `SENDGRID_REGION=eu`, the tool falls back to `POST /v3/logs`.
+- **Caveats:** May require the Email Activity add-on. `limit` is 1–1000. There is no cursor. Rate limit is 6 requests per minute (changed from 30 requests / 5 minutes on 2025-12-09). On 403/404, and on an empty result when `SENDGRID_REGION=eu`, the tool falls back to `POST /v3/logs`.
 
 ### `sendgrid_search_email_logs`
 - **Purpose:** Search Email Logs (`POST /v3/logs`) when Activity is missing, especially for EU regional subusers.

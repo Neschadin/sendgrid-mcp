@@ -101,6 +101,14 @@ type ToolHandler = (
   extra: unknown,
 ) => Promise<unknown> | unknown;
 
+type SendgridToolConfig<InputSchema extends z.ZodType | undefined> = {
+  title?: string;
+  description?: string;
+  inputSchema?: InputSchema;
+  outputSchema?: z.ZodType;
+  annotations?: Record<string, unknown>;
+};
+
 /** Normalizes tool/runtime errors into a single user-facing string (MCP `content[].text`). */
 export function formatToolError(error: unknown): string {
   if (isSendGridApiError(error)) {
@@ -137,7 +145,6 @@ export function formatToolError(error: unknown): string {
   return String(error);
 }
 
-const SAFE_TOOL_PATCHED = Symbol('safe-tool-patched');
 let registeredToolCount = 0;
 const registeredToolNames: string[] = [];
 
@@ -251,91 +258,84 @@ export function isReadOnlyBlocked(toolName: string): boolean {
   return inferAnnotations(toolName, {}).readOnlyHint !== true;
 }
 
-export function ensureSafeToolRegistration(server: McpServer) {
-  const marker = (server as unknown as Record<symbol, boolean>)[
-    SAFE_TOOL_PATCHED
-  ];
-  if (marker) return;
+export function registerSendgridTool<
+  InputSchema extends z.ZodType | undefined = undefined,
+>(
+  server: McpServer,
+  name: string,
+  config: SendgridToolConfig<InputSchema>,
+  handler: (
+    args: InputSchema extends z.ZodType ? z.infer<InputSchema> : unknown,
+    extra: unknown,
+  ) => Promise<unknown> | unknown,
+) {
+  const exposedName = prefixedToolName(name);
+  registeredToolCount += 1;
+  registeredToolNames.push(exposedName);
 
-  const rawRegisterTool = server.registerTool.bind(server);
-  server.registerTool = ((
-    name: unknown,
-    config: unknown,
-    handler: ToolHandler,
-  ) => {
-    const exposedName =
-      typeof name === 'string' ? prefixedToolName(name) : name;
+  const nextConfig: Record<string, unknown> = { ...config };
+  const inputSchema = nextConfig['inputSchema'];
+  if (
+    inputSchema instanceof z.ZodObject &&
+    !('onBehalfOf' in inputSchema.shape)
+  ) {
+    nextConfig['inputSchema'] = inputSchema.extend({
+      onBehalfOf: OnBehalfOfSchema,
+    });
+  }
+  const requiresConfirm = inputSchemaRequiresConfirm(nextConfig['inputSchema']);
 
-    if (typeof exposedName === 'string') {
-      registeredToolCount += 1;
-      registeredToolNames.push(exposedName);
-    }
-
-    return (rawRegisterTool as (n: unknown, c: unknown, h: ToolHandler) => void)(
-      exposedName,
-      typeof name === 'string' && typeof config === 'object' && config !== null
-        ? (() => {
-            const cfg = config as Record<string, unknown>;
-            const inputSchema = cfg['inputSchema'];
-            if (
-              inputSchema instanceof z.ZodObject &&
-              !('onBehalfOf' in inputSchema.shape)
-            ) {
-              cfg['inputSchema'] = inputSchema.extend({
-                onBehalfOf: OnBehalfOfSchema,
-              });
-            }
-            const requiresConfirm = inputSchemaRequiresConfirm(
-              cfg['inputSchema'],
-            );
-            return {
-              ...cfg,
-              description: augmentDescription(
-                typeof cfg['description'] === 'string'
-                  ? cfg['description']
-                  : undefined,
-                requiresConfirm,
-              ),
-              title: cfg['title'] ?? titleFromName(name as string),
-              annotations: inferAnnotations(name as string, cfg),
-            };
-          })()
-        : config,
-      async (args: unknown, extra: unknown) => {
-        const signal = abortSignalFromExtra(extra);
-        const onBehalfOf = onBehalfOfFromArgs(args);
-        const run = async () => {
-          try {
-            if (
-              typeof exposedName === 'string' &&
-              isReadOnlyBlocked(exposedName)
-            ) {
-              return {
-                isError: true,
-                content: [
-                  {
-                    type: 'text',
-                    text: `Blocked by READ_ONLY=true. ${exposedName} can send mail or change SendGrid. Set READ_ONLY=false to run it.`,
-                  },
-                ],
-              };
-            }
-            return await handler(args, extra);
-          } catch (error) {
+  return (
+    server.registerTool as (
+      n: string,
+      c: Record<string, unknown>,
+      h: ToolHandler,
+    ) => unknown
+  )(
+    exposedName,
+    {
+      ...nextConfig,
+      description: augmentDescription(
+        typeof nextConfig['description'] === 'string'
+          ? nextConfig['description']
+          : undefined,
+        requiresConfirm,
+      ),
+      title: nextConfig['title'] ?? titleFromName(name),
+      annotations: inferAnnotations(name, nextConfig),
+    },
+    async (args: unknown, extra: unknown) => {
+      const signal = abortSignalFromExtra(extra);
+      const onBehalfOf = onBehalfOfFromArgs(args);
+      const run = async () => {
+        try {
+          if (isReadOnlyBlocked(exposedName)) {
             return {
               isError: true,
-              content: [{ type: 'text', text: formatToolError(error) }],
+              content: [
+                {
+                  type: 'text',
+                  text: `Blocked by READ_ONLY=true. ${exposedName} can send mail or change SendGrid. Set READ_ONLY=false to run it.`,
+                },
+              ],
             };
           }
-        };
+          return await handler(
+            args as InputSchema extends z.ZodType ? z.infer<InputSchema> : unknown,
+            extra,
+          );
+        } catch (error) {
+          return {
+            isError: true,
+            content: [{ type: 'text', text: formatToolError(error) }],
+          };
+        }
+      };
 
-        const result = await runWithOnBehalfOf(onBehalfOf, () =>
-          runWithToolAbortSignal(signal, run),
-        );
-        return redactToolResult(result);
-      },
-    );
-  }) as typeof server.registerTool;
-
-  (server as unknown as Record<symbol, boolean>)[SAFE_TOOL_PATCHED] = true;
+      const result = await runWithOnBehalfOf(onBehalfOf, () =>
+        runWithToolAbortSignal(signal, run),
+      );
+      return redactToolResult(result);
+    },
+  );
 }
