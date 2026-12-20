@@ -51,9 +51,9 @@ if (server.version !== pkg.version || entry.version !== pkg.version) {
   );
 }
 
-const ref = process.env.GITHUB_REF ?? '';
+const ref = Bun.env['GITHUB_REF'] ?? '';
 if (ref.startsWith('refs/tags/')) {
-  const tag = process.env.GITHUB_REF_NAME ?? '';
+  const tag = Bun.env['GITHUB_REF_NAME'] ?? '';
   const expected = tag.startsWith('v') ? tag.slice(1) : tag;
   if (!tag.startsWith('v') || !SEMVER.test(expected)) {
     fail(`Tag must be semver (vX.Y.Z): got ${tag}`);

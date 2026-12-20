@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import {
   createMcpHandler,
   hostHeaderValidationResponse,
@@ -12,9 +11,15 @@ import type { HttpEndpointConfig } from './config';
 import { logError, logInfo, sdkLogger } from './logger';
 
 function tokenEquals(presented: string, expected: string): boolean {
-  const left = Buffer.from(presented);
-  const right = Buffer.from(expected);
-  return left.length === right.length && timingSafeEqual(left, right);
+  const encoder = new TextEncoder();
+  const left = encoder.encode(presented);
+  const right = encoder.encode(expected);
+  if (left.byteLength !== right.byteLength) return false;
+  let diff = 0;
+  for (let i = 0; i < left.byteLength; i += 1) {
+    diff |= left[i]! ^ right[i]!;
+  }
+  return diff === 0;
 }
 
 export function authorizeBearer(

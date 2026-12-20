@@ -190,7 +190,7 @@ Workflow:
 3. Delivery incident: search activity, sendgrid_check_suppression, sendgrid_triage_delivery_issue. Remove one suppression with sendgrid_delete_suppression and confirmToken "CONFIRM". GET /v3/messages has no offset. On Activity 403/404, and on an empty Activity result when region is eu, use Email Logs (sendgrid_search_email_logs).
 4. 403: sendgrid_get_scopes. Email Activity may require the add-on and is limited to 6 requests per minute. Browser, device, and client stats retain about 7 days.
 5. Event Webhook config is in SendGrid. A local receiver exists only when SENDGRID_EVENT_WEBHOOK_PORT is set; its buffer is in-memory. On protocol 2026-07-28, MCP Events clients can subscribe to sendgrid.event.
-6. Mutating tools require confirmToken "CONFIRM". Tool arguments are rejected above ${MAX_TOOL_INPUT_ELEMENTS} combined array elements and object members. Responses redact oauth_client_secret and api_key values.
+6. Mutating tools require confirmToken "CONFIRM". Optional idempotencyKey on mutating tools: reuse the same key and arguments to retry without repeating the SendGrid action. Tool arguments are rejected above ${MAX_TOOL_INPUT_ELEMENTS} combined array elements and object members. Responses redact oauth_client_secret and api_key values.
 7. Subusers: sendgrid_list_subusers, then pass username as onBehalfOf. onBehalfOf="parent" ignores SENDGRID_ON_BEHALF_OF for that call.
 8. Event Webhooks: list/get/update/toggle, or sendgrid_manage_event_webhook with action create|delete|test and confirmToken "CONFIRM".
 9. Transport: ${config.transport}${config.http ? ` at ${config.http.host}:${config.http.port}/mcp (${config.http.authMode} auth)` : ''}.`;

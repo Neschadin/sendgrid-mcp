@@ -1,6 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { isSendGridApiError } from '../client';
+import {
+  IdempotencyKeySchemaDescribe,
+  runWithIdempotency,
+} from '../idempotency';
 import { redactToolResult } from '../redact';
 import {
   abortSignalFromExtra,
@@ -16,6 +20,13 @@ export const OnBehalfOfSchema = z
   .describe(
     'Subuser username, "account-id <id>", or "parent" to ignore SENDGRID_ON_BEHALF_OF for this call. Added to every tool.',
   );
+
+export const IdempotencyKeySchema = z
+  .string()
+  .min(1)
+  .max(256)
+  .optional()
+  .describe(IdempotencyKeySchemaDescribe);
 
 export const TOOL_NAME_PREFIX = 'sendgrid_';
 export const CONFIRM_TOKEN_SUFFIX = ' Requires confirmToken="CONFIRM".';
@@ -275,15 +286,23 @@ export function registerSendgridTool<
 
   const nextConfig: Record<string, unknown> = { ...config };
   const inputSchema = nextConfig['inputSchema'];
-  if (
-    inputSchema instanceof z.ZodObject &&
-    !('onBehalfOf' in inputSchema.shape)
-  ) {
-    nextConfig['inputSchema'] = inputSchema.extend({
-      onBehalfOf: OnBehalfOfSchema,
-    });
+  if (inputSchema instanceof z.ZodObject) {
+    const extra: Record<string, z.ZodType> = {};
+    if (!('onBehalfOf' in inputSchema.shape)) {
+      extra['onBehalfOf'] = OnBehalfOfSchema;
+    }
+    const mutating =
+      inferAnnotations(name, nextConfig).readOnlyHint !== true;
+    if (mutating && !('idempotencyKey' in inputSchema.shape)) {
+      extra['idempotencyKey'] = IdempotencyKeySchema;
+    }
+    if (Object.keys(extra).length > 0) {
+      nextConfig['inputSchema'] = inputSchema.extend(extra);
+    }
   }
   const requiresConfirm = inputSchemaRequiresConfirm(nextConfig['inputSchema']);
+  const mutatingCall =
+    inferAnnotations(name, nextConfig).readOnlyHint !== true;
 
   return (
     server.registerTool as (
@@ -320,10 +339,18 @@ export function registerSendgridTool<
               ],
             };
           }
-          return await handler(
-            args as InputSchema extends z.ZodType ? z.infer<InputSchema> : unknown,
-            extra,
-          );
+          const invoke = async () =>
+            redactToolResult(
+              await handler(
+                args as InputSchema extends z.ZodType
+                  ? z.infer<InputSchema>
+                  : unknown,
+                extra,
+              ),
+            );
+          return mutatingCall
+            ? await runWithIdempotency(exposedName, args, invoke)
+            : await invoke();
         } catch (error) {
           return {
             isError: true,

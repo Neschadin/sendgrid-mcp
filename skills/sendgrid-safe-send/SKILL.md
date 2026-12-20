@@ -18,3 +18,5 @@ Use this when the user wants to send transactional mail through this server.
 9. On API failure, call `sendgrid_classify_sendgrid_error`. On delivery doubts, follow the delivery-incident skill.
 
 Send tools can enqueue real mail. `READ_ONLY=true` blocks them.
+
+If a send call may be retried after a lost reply, pass the same `idempotencyKey` and the same arguments. Without a key, a second call sends again.

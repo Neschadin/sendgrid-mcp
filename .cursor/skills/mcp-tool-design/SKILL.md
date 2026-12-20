@@ -31,6 +31,7 @@ When a new endpoint is in scope, implement the HTTP wrapper in `src/client.ts` a
 - List tools use the shared paging fields and return `total_count`, `count`, `offset`, `has_more`, `next_offset`.
 - Optional `response_format`: `markdown` | `json`.
 - Every tool accepts `onBehalfOf`. Do not add it by hand; the registration wrapper extends the schema.
+- Mutating tools accept optional `idempotencyKey`. The wrapper adds it. Keyless retries are new calls. Do not collapse two identical payloads without a key.
 
 ## Mutations and safety
 

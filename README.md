@@ -50,6 +50,8 @@ One process, one API key. Do not share a hosted instance across tenants.
 
 Every tool also accepts `onBehalfOf`. The value `"parent"` skips `SENDGRID_ON_BEHALF_OF` for that call. List subusers with `sendgrid_list_subusers` (the parent key needs that scope; this key may 403).
 
+Mutating tools also accept optional `idempotencyKey`. Reuse the same key and the same arguments to retry after a lost reply without sending a second `POST` to SendGrid. Without a key, a repeated call is a new action. Completed keys are kept for 72 hours in `$SENDGRID_MCP_STATE_DIR`, otherwise `$XDG_STATE_HOME/sendgrid-mcp` or `~/.local/state/sendgrid-mcp`. One process, one store: a second replica does not share keys.
+
 Handshake `instructions` repeat the region, API base, from address, and the workflow above. A tool call with more than 10000 combined array elements and object members is rejected. Results replace `oauth_client_secret` and `api_key` values with a length marker.
 
 Hosts that support Skills over MCP can load the runbooks in [`skills/`](./skills). On protocol 2026-07-28, clients that support MCP Events can subscribe to `sendgrid.event` for payloads captured by the local webhook receiver.
