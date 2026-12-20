@@ -1,13 +1,13 @@
-import { mkdir, rename } from 'node:fs/promises';
-import { join } from 'node:path';
-import { logWarn } from './logger';
-import { onBehalfOfFromArgs, resolveOnBehalfOfHeader } from './tool_signal';
+import { mkdir, rename } from "node:fs/promises";
+import { join } from "node:path";
+import { logWarn } from "./logger";
+import { onBehalfOfFromArgs, resolveOnBehalfOfHeader } from "./tool_signal";
 
 const KEY_TTL_MS = 72 * 60 * 60 * 1000;
-const STORE_FILE = 'idempotency.json';
+const STORE_FILE = "idempotency.json";
 
 export const IdempotencyKeySchemaDescribe =
-  'Optional retry key for this mutating call. Reuse the same key and the same arguments to get the first result without repeating the SendGrid action. A different payload with the same key is rejected.';
+  "Optional retry key for this mutating call. Reuse the same key and the same arguments to get the first result without repeating the SendGrid action. A different payload with the same key is rejected.";
 
 type StoredResult = {
   content?: unknown;
@@ -17,7 +17,7 @@ type StoredResult = {
 
 type StoreRecord = {
   argsHash: string;
-  status: 'in_progress' | 'done' | 'uncertain';
+  status: "in_progress" | "done" | "uncertain";
   result?: StoredResult;
   updatedAt: number;
 };
@@ -33,21 +33,21 @@ let persistEnabled = true;
 let persistChain = Promise.resolve();
 
 function sha256Hex(value: string): string {
-  return new Bun.CryptoHasher('sha256').update(value).digest('hex');
+  return new Bun.CryptoHasher("sha256").update(value).digest("hex");
 }
 
 function homeDir(): string | undefined {
-  return Bun.env['HOME']?.trim() || Bun.env['USERPROFILE']?.trim() || undefined;
+  return Bun.env["HOME"]?.trim() || Bun.env["USERPROFILE"]?.trim() || undefined;
 }
 
 function stateDir(): string | undefined {
-  const override = Bun.env['SENDGRID_MCP_STATE_DIR']?.trim();
+  const override = Bun.env["SENDGRID_MCP_STATE_DIR"]?.trim();
   if (override) return override;
-  const xdg = Bun.env['XDG_STATE_HOME']?.trim();
-  if (xdg) return join(xdg, 'sendgrid-mcp');
+  const xdg = Bun.env["XDG_STATE_HOME"]?.trim();
+  if (xdg) return join(xdg, "sendgrid-mcp");
   const home = homeDir();
   if (!home) return undefined;
-  return join(home, '.local', 'state', 'sendgrid-mcp');
+  return join(home, ".local", "state", "sendgrid-mcp");
 }
 
 function storePath(): string | undefined {
@@ -56,13 +56,13 @@ function storePath(): string | undefined {
 }
 
 function accountFingerprint(): string {
-  const apiKey = Bun.env['SENDGRID_API_KEY']?.trim() ?? '';
+  const apiKey = Bun.env["SENDGRID_API_KEY"]?.trim() ?? "";
   return sha256Hex(apiKey);
 }
 
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalize);
-  if (!value || typeof value !== 'object') return value;
+  if (!value || typeof value !== "object") return value;
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, entry]) => entry !== undefined)
     .sort(([left], [right]) => left.localeCompare(right));
@@ -73,27 +73,31 @@ function canonicalize(value: unknown): unknown {
 
 export function hashToolArgs(args: unknown): string {
   const record: Record<string, unknown> =
-    args && typeof args === 'object' && !Array.isArray(args)
+    args && typeof args === "object" && !Array.isArray(args)
       ? { ...(args as Record<string, unknown>) }
       : { value: args };
-  delete record['idempotencyKey'];
+  delete record["idempotencyKey"];
   return sha256Hex(JSON.stringify(canonicalize(record)));
 }
 
 export function idempotencyKeyFromArgs(args: unknown): string | undefined {
-  if (!args || typeof args !== 'object') return undefined;
+  if (!args || typeof args !== "object") return undefined;
   const value = (args as { idempotencyKey?: unknown }).idempotencyKey;
-  return typeof value === 'string' && value.length > 0 ? value : undefined;
+  return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-function scopeKey(toolName: string, idempotencyKey: string, args: unknown): string {
+function scopeKey(
+  toolName: string,
+  idempotencyKey: string,
+  args: unknown,
+): string {
   const onBehalfOf =
     resolveOnBehalfOfHeader(
       onBehalfOfFromArgs(args),
-      Bun.env['SENDGRID_ON_BEHALF_OF']?.trim() || undefined,
-    ) ?? '';
+      Bun.env["SENDGRID_ON_BEHALF_OF"]?.trim() || undefined,
+    ) ?? "";
   return sha256Hex(
-    [accountFingerprint(), onBehalfOf, toolName, idempotencyKey].join('\0'),
+    [accountFingerprint(), onBehalfOf, toolName, idempotencyKey].join("\0"),
   );
 }
 
@@ -108,7 +112,7 @@ async function loadStore(): Promise<void> {
   const path = storePath();
   if (!path) {
     persistEnabled = false;
-    logWarn('Idempotency store has no home directory, using memory only.');
+    logWarn("Idempotency store has no home directory, using memory only.");
     return;
   }
   const file = Bun.file(path);
@@ -118,15 +122,17 @@ async function loadStore(): Promise<void> {
     const now = Date.now();
     for (const [key, record] of Object.entries(parsed.records ?? {})) {
       if (now - record.updatedAt > KEY_TTL_MS) continue;
-      if (record.status === 'in_progress') {
-        memory.set(key, { ...record, status: 'uncertain' });
+      if (record.status === "in_progress") {
+        memory.set(key, { ...record, status: "uncertain" });
       } else {
         memory.set(key, record);
       }
     }
   } catch (error) {
     persistEnabled = false;
-    logWarn(`Idempotency store unreadable, using memory only: ${String(error)}`);
+    logWarn(
+      `Idempotency store unreadable, using memory only: ${String(error)}`,
+    );
   }
 }
 
@@ -156,7 +162,9 @@ async function writeStore(): Promise<void> {
     await rename(tmp, path);
   } catch (error) {
     persistEnabled = false;
-    logWarn(`Idempotency store write failed, using memory only: ${String(error)}`);
+    logWarn(
+      `Idempotency store write failed, using memory only: ${String(error)}`,
+    );
   }
 }
 
@@ -168,12 +176,12 @@ function persistStore(): Promise<void> {
 function toolError(text: string): StoredResult {
   return {
     isError: true,
-    content: [{ type: 'text', text }],
+    content: [{ type: "text", text }],
   };
 }
 
 function asStoredResult(result: unknown): StoredResult | undefined {
-  if (!result || typeof result !== 'object') return undefined;
+  if (!result || typeof result !== "object") return undefined;
   return result as StoredResult;
 }
 
@@ -208,15 +216,15 @@ export async function runWithIdempotency(
         `idempotency_key_conflict: ${toolName} already used idempotencyKey with different arguments.`,
       );
     }
-    if (existing.status === 'done' && existing.result) {
+    if (existing.status === "done" && existing.result) {
       return existing.result;
     }
-    if (existing.status === 'in_progress') {
+    if (existing.status === "in_progress") {
       return toolError(
         `idempotency_key_in_progress: ${toolName} is already running for this idempotencyKey.`,
       );
     }
-    if (existing.status === 'uncertain') {
+    if (existing.status === "uncertain") {
       return toolError(
         `idempotency_key_uncertain: a previous ${toolName} call with this idempotencyKey did not finish cleanly. Check SendGrid (Email Logs / x-message-id) before retrying with a new key.`,
       );
@@ -227,7 +235,7 @@ export async function runWithIdempotency(
   inflight.set(key, pendingWork.promise);
   memory.set(key, {
     argsHash,
-    status: 'in_progress',
+    status: "in_progress",
     updatedAt: Date.now(),
   });
 
@@ -244,7 +252,7 @@ export async function runWithIdempotency(
       }
       memory.set(key, {
         argsHash,
-        status: 'done',
+        status: "done",
         result: stored ?? { content: result },
         updatedAt: Date.now(),
       });

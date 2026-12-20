@@ -1,10 +1,10 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { AsyncLocalStorage } from "node:async_hooks";
 
 const toolAbortSignal = new AsyncLocalStorage<AbortSignal>();
 const onBehalfOfStore = new AsyncLocalStorage<string>();
 
 /** Call the parent account even when SENDGRID_ON_BEHALF_OF is set. */
-export const PARENT_ACCOUNT = 'parent';
+export const PARENT_ACCOUNT = "parent";
 
 export function currentOnBehalfOf(): string | undefined {
   return onBehalfOfStore.getStore();
@@ -27,9 +27,9 @@ export function runWithOnBehalfOf<T>(
 }
 
 export function onBehalfOfFromArgs(args: unknown): string | undefined {
-  if (!args || typeof args !== 'object') return undefined;
+  if (!args || typeof args !== "object") return undefined;
   const value = (args as { onBehalfOf?: unknown }).onBehalfOf;
-  return typeof value === 'string' && value.length > 0 ? value : undefined;
+  return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
 export function currentToolAbortSignal(): AbortSignal | undefined {
@@ -44,7 +44,7 @@ export function runWithToolAbortSignal<T>(
 }
 
 export function abortSignalFromExtra(extra: unknown): AbortSignal | undefined {
-  if (!extra || typeof extra !== 'object') return undefined;
+  if (!extra || typeof extra !== "object") return undefined;
   const signal = (extra as { mcpReq?: { signal?: unknown } }).mcpReq?.signal;
   return signal instanceof AbortSignal ? signal : undefined;
 }

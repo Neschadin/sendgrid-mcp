@@ -1,4 +1,4 @@
-type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+type LogLevel = "debug" | "info" | "warn" | "error";
 
 const LEVEL_ORDER: Record<LogLevel, number> = {
   debug: 10,
@@ -8,14 +8,14 @@ const LEVEL_ORDER: Record<LogLevel, number> = {
 };
 
 function parseLevel(input: string | undefined): LogLevel {
-  const normalized = (input ?? '').trim().toLowerCase();
-  if (normalized === 'debug') return 'debug';
-  if (normalized === 'warn') return 'warn';
-  if (normalized === 'error') return 'error';
-  return 'info';
+  const normalized = (input ?? "").trim().toLowerCase();
+  if (normalized === "debug") return "debug";
+  if (normalized === "warn") return "warn";
+  if (normalized === "error") return "error";
+  return "info";
 }
 
-const currentLevel = parseLevel(Bun.env['SENDGRID_MCP_LOG_LEVEL']);
+const currentLevel = parseLevel(Bun.env["SENDGRID_MCP_LOG_LEVEL"]);
 
 function canLog(level: LogLevel): boolean {
   return LEVEL_ORDER[level] >= LEVEL_ORDER[currentLevel];
@@ -27,25 +27,25 @@ export function log(level: LogLevel, message: string): void {
 }
 
 export function logDebug(message: string): void {
-  log('debug', message);
+  log("debug", message);
 }
 
 export function logInfo(message: string): void {
-  log('info', message);
+  log("info", message);
 }
 
 export function logWarn(message: string): void {
-  log('warn', message);
+  log("warn", message);
 }
 
 export function logError(message: string): void {
-  log('error', message);
+  log("error", message);
 }
 
 function formatSdkArgs(args: unknown[]): string {
   return args
-    .map((arg) => (typeof arg === 'string' ? arg : JSON.stringify(arg)))
-    .join(' ');
+    .map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg)))
+    .join(" ");
 }
 
 /** SDK diagnostics sink. stdout stays reserved for MCP JSON-RPC. */

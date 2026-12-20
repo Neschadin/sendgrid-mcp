@@ -57,12 +57,15 @@ If it prints `false`, write `skills.attach(server)` after constructing the serve
 **Load the folder once and pass it in `extensions` when you construct the server.** Each server takes one skills extension: a second one fails construction. A server connected by hand keeps its `server.connect(transport)` call.
 
 ```ts source="../../examples/guides/servers/skills.examples.ts#loadSkills_basic"
-import { McpServer } from '@modelcontextprotocol/server';
-import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node';
+import { McpServer } from "@modelcontextprotocol/server";
+import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node";
 
-const skills = await loadSkills('./skills');
+const skills = await loadSkills("./skills");
 
-const server = new McpServer({ name: 'team-skills', version: '1.0.0' }, { extensions: [skills] });
+const server = new McpServer(
+  { name: "team-skills", version: "1.0.0" },
+  { extensions: [skills] },
+);
 ```
 
 The `extensions` option is experimental: it may change in a minor release while the extensions SEPs settle.
@@ -72,9 +75,15 @@ The `extensions` option is experimental: it may change in a minor release while 
 **Where a factory builds the server, pass it in `extensions` there**, so every server it builds serves the same catalog. That covers `serveStdio(createServer)` on stdio as well as `createMcpHandler` over HTTP:
 
 ```ts source="../../examples/guides/servers/skills.examples.ts#extensions_perRequest"
-import { createMcpHandler } from '@modelcontextprotocol/server';
+import { createMcpHandler } from "@modelcontextprotocol/server";
 
-const handler = createMcpHandler(() => new McpServer({ name: 'team-skills', version: '1.0.0' }, { extensions: [skills] }));
+const handler = createMcpHandler(
+  () =>
+    new McpServer(
+      { name: "team-skills", version: "1.0.0" },
+      { extensions: [skills] },
+    ),
+);
 ```
 
 **Pick up edits with `reload()`** if the user expects changes to show without a restart. Call it from whatever tells the project the folder changed (a file watcher, an admin route, a deploy hook). A server that stays connected (stdio) notifies its clients itself. Behind `createMcpHandler`, publish the change on the handler, where `changes` is what `await skills.reload()` returned:
@@ -92,11 +101,17 @@ Read [references/server.md](references/server.md) for `onWarning`, `strict`, `li
 **Wrap the connected client and list.** Listing reads no skill file: each entry carries the skill's frontmatter and file list, enough to show what is on offer.
 
 ```ts source="../../examples/guides/clients/skills.examples.ts#SkillsClient_list"
-import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 
 const skills = new SkillsClient(client);
 const { skills: entries } = await skills.list();
-console.log(entries.map(entry => `${entry.frontmatter.name}: ${entry.frontmatter.description}`).join('\n'));
+console.log(
+  entries
+    .map(
+      (entry) => `${entry.frontmatter.name}: ${entry.frontmatter.description}`,
+    )
+    .join("\n"),
+);
 ```
 
 `skills.supported` is `false` for a server that does not declare the extension; a host that connects to several servers checks it per server before listing. `list()` throws an `SdkError` if any entry is invalid, so a host listing servers it does not control creates the client with `new SkillsClient(client, { skipInvalid: true })` and logs the refused entries it returns in `invalid`.
@@ -104,7 +119,7 @@ console.log(entries.map(entry => `${entry.frontmatter.name}: ${entry.frontmatter
 **Load a skill only after the user (or the host's policy) approves it.** Read its `SKILL.md`, which checks size, digest and frontmatter, and give `manifest.body` to the model:
 
 ```ts source="../../examples/guides/clients/skills.examples.ts#read_manifest"
-const git = entries.find(entry => entry.frontmatter.name === 'git-workflow')!;
+const git = entries.find((entry) => entry.frontmatter.name === "git-workflow")!;
 const manifest = await skills.read(git);
 console.log(manifest.verified, manifest.frontmatter);
 ```
@@ -139,20 +154,23 @@ Both:
 **Server:** list every skill and read every file it lists through a real client. In a script or test, connect a `Client` to the server over an in-memory pair and read each file with `SkillsClient`. `read` throws when a file fails a check, and the loop throws when the server lists no skills:
 
 ```ts source="../../examples/guides/servers/skills.examples.ts#verify_inMemory"
-import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
-import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 
 const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
 await server.connect(serverTransport);
-const client = new Client({ name: 'skills-check', version: '1.0.0' });
+const client = new Client({ name: "skills-check", version: "1.0.0" });
 await client.connect(clientTransport);
 
 const skillsClient = new SkillsClient(client);
 const { skills: listed } = await skillsClient.list();
-if (listed.length === 0) throw new Error('the server listed no skills');
+if (listed.length === 0) throw new Error("the server listed no skills");
 for (const entry of listed) {
-    const files = entry.resources === 'dynamic' ? [entry.uri] : entry.resources.map(file => file.uri);
-    for (const uri of files) await skillsClient.read(entry, uri);
+  const files =
+    entry.resources === "dynamic"
+      ? [entry.uri]
+      : entry.resources.map((file) => file.uri);
+  for (const uri of files) await skillsClient.read(entry, uri);
 }
 console.log(`${listed.length} skill(s) listed and verified`);
 ```

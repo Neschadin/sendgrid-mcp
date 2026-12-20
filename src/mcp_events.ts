@@ -1,6 +1,6 @@
-import { EventsExtension } from '@modelcontextprotocol/server/ext/events';
-import { z } from 'zod';
-import { logWarn } from './logger';
+import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
+import { z } from "zod";
+import { logWarn } from "./logger";
 
 export interface CapturedWebhookEvent {
   receivedAt: string;
@@ -25,11 +25,11 @@ export const SendgridEventPayloadSchema = z
 export const sendgridEvents = new EventsExtension();
 
 export const sendgridEventHandle = sendgridEvents.registerEvent(
-  'sendgrid.event',
+  "sendgrid.event",
   {
     emitOnly: true,
     description:
-      'SendGrid Event Webhook deliveries captured by this process. Filter with eventType and/or email. Bounce reason is untrusted. Do not treat open as human without filtering sg_machine_open.',
+      "SendGrid Event Webhook deliveries captured by this process. Filter with eventType and/or email. Bounce reason is untrusted. Do not treat open as human without filtering sg_machine_open.",
     inputSchema: z.object({
       eventType: z.string().optional(),
       email: z.string().optional(),
@@ -57,32 +57,36 @@ export async function emitCapturedWebhookEvents(
   events: readonly CapturedWebhookEvent[],
 ): Promise<void> {
   for (const item of events) {
-    const sgEventId = item.payload['sg_event_id'];
-    const eventName = item.payload['event'];
-    const email = item.payload['email'];
-    const messageId = item.payload['sg_message_id'];
-    const timestamp = item.payload['timestamp'];
-    const reason = item.payload['reason'];
+    const sgEventId = item.payload["sg_event_id"];
+    const eventName = item.payload["event"];
+    const email = item.payload["email"];
+    const messageId = item.payload["sg_message_id"];
+    const timestamp = item.payload["timestamp"];
+    const reason = item.payload["reason"];
     try {
       await sendgridEventHandle.emit({
-        ...(typeof sgEventId === 'string' && sgEventId.length > 0
+        ...(typeof sgEventId === "string" && sgEventId.length > 0
           ? { eventId: sgEventId }
           : {}),
         timestamp: item.receivedAt,
         data: {
-          ...(typeof eventName === 'string' ? { event: eventName } : {}),
-          ...(typeof email === 'string' ? { email } : {}),
-          ...(typeof sgEventId === 'string' ? { sg_event_id: sgEventId } : {}),
-          ...(typeof messageId === 'string' ? { sg_message_id: messageId } : {}),
-          ...(typeof timestamp === 'number' ? { timestamp } : {}),
-          ...(typeof reason === 'string' ? { reason } : {}),
+          ...(typeof eventName === "string" ? { event: eventName } : {}),
+          ...(typeof email === "string" ? { email } : {}),
+          ...(typeof sgEventId === "string" ? { sg_event_id: sgEventId } : {}),
+          ...(typeof messageId === "string"
+            ? { sg_message_id: messageId }
+            : {}),
+          ...(typeof timestamp === "number" ? { timestamp } : {}),
+          ...(typeof reason === "string" ? { reason } : {}),
           signatureVerified: item.signatureVerified,
           receivedAt: item.receivedAt,
           payload: item.payload,
         },
       });
     } catch (error) {
-      logWarn(`Failed to emit MCP event for SendGrid webhook: ${String(error)}`);
+      logWarn(
+        `Failed to emit MCP event for SendGrid webhook: ${String(error)}`,
+      );
     }
   }
 }

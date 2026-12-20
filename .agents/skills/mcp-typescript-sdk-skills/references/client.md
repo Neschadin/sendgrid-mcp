@@ -5,11 +5,17 @@
 `SkillsClient` lists a server's skills and reads their files, checking each file against what the server published.
 
 ```ts source="../../../examples/guides/clients/skills.examples.ts#SkillsClient_list"
-import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 
 const skills = new SkillsClient(client);
 const { skills: entries } = await skills.list();
-console.log(entries.map(entry => `${entry.frontmatter.name}: ${entry.frontmatter.description}`).join('\n'));
+console.log(
+  entries
+    .map(
+      (entry) => `${entry.frontmatter.name}: ${entry.frontmatter.description}`,
+    )
+    .join("\n"),
+);
 ```
 
 Against a server with two skills, it prints each skill's name and description:
@@ -28,7 +34,10 @@ Create the client with `skipInvalid: true` to keep the valid skills and log the 
 ```ts source="../../../examples/guides/clients/skills.examples.ts#list_invalid"
 const tolerant = new SkillsClient(client, { skipInvalid: true });
 const { invalid } = await tolerant.list();
-for (const refused of invalid) console.error(`skills: refused entry #${refused.index} ${refused.uri ?? ''}: ${refused.reason}`);
+for (const refused of invalid)
+  console.error(
+    `skills: refused entry #${refused.index} ${refused.uri ?? ""}: ${refused.reason}`,
+  );
 ```
 
 By default `list()` throws an `SdkError` naming every entry that fails validation, and every copy of a repeated URI. With `skipInvalid: true` it returns the valid skills and puts those entries in `invalid`, each with `index`, `uri` when it has one, and `reason`. Against this server it is empty, so the loop prints nothing.
@@ -38,7 +47,7 @@ By default `list()` throws an `SdkError` naming every entry that fails validatio
 Read the entry's `SKILL.md`.
 
 ```ts source="../../../examples/guides/clients/skills.examples.ts#read_manifest"
-const git = entries.find(entry => entry.frontmatter.name === 'git-workflow')!;
+const git = entries.find((entry) => entry.frontmatter.name === "git-workflow")!;
 const manifest = await skills.read(git);
 console.log(manifest.verified, manifest.frontmatter);
 ```
@@ -61,7 +70,7 @@ The comparison parses the frontmatter with YAML 1.2 core-schema typing, so `yes`
 Pass the path `SKILL.md` uses.
 
 ```ts source="../../../examples/guides/clients/skills.examples.ts#read_reference"
-const review = await skills.read(git, 'references/REVIEW.md');
+const review = await skills.read(git, "references/REVIEW.md");
 console.log(review.text);
 ```
 
@@ -81,13 +90,13 @@ A relative path resolves against the skill's folder, as a link in `SKILL.md` doe
 Catch `SkillVerificationError`.
 
 ```ts source="../../../examples/guides/clients/skills.examples.ts#SkillVerificationError"
-import { SkillVerificationError } from '@modelcontextprotocol/client/ext/skills';
+import { SkillVerificationError } from "@modelcontextprotocol/client/ext/skills";
 
 try {
-    await skills.read(git, 'references/MISSING.md');
+  await skills.read(git, "references/MISSING.md");
 } catch (error) {
-    if (!(error instanceof SkillVerificationError)) throw error;
-    console.log(error.reason, error.uri);
+  if (!(error instanceof SkillVerificationError)) throw error;
+  console.log(error.reason, error.uri);
 }
 ```
 
@@ -105,8 +114,12 @@ List a folder's direct children when the server declares `directoryRead`.
 
 ```ts source="../../../examples/guides/clients/skills.examples.ts#readDirectory"
 if (skills.directoryRead) {
-    const { resources: children } = await skills.readDirectory('skill://acme/billing/refunds');
-    console.log(children.map(child => `${child.name} ${child.mimeType}`).join('\n'));
+  const { resources: children } = await skills.readDirectory(
+    "skill://acme/billing/refunds",
+  );
+  console.log(
+    children.map((child) => `${child.name} ${child.mimeType}`).join("\n"),
+  );
 }
 ```
 
@@ -122,7 +135,9 @@ templates inode/directory
 Fetch one entry, listed or not.
 
 ```ts source="../../../examples/guides/clients/skills.examples.ts#get"
-const { skill: refunds } = await skills.get('skill://acme/billing/refunds/SKILL.md');
+const { skill: refunds } = await skills.get(
+  "skill://acme/billing/refunds/SKILL.md",
+);
 console.log(refunds.frontmatter.name);
 ```
 

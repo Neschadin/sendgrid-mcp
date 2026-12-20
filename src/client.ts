@@ -2,27 +2,28 @@ import {
   currentOnBehalfOf,
   currentToolAbortSignal,
   resolveOnBehalfOfHeader,
-} from './tool_signal';
+} from "./tool_signal";
 
-const DEFAULT_SENDGRID_BASE = 'https://api.sendgrid.com/v3';
+const DEFAULT_SENDGRID_BASE = "https://api.sendgrid.com/v3";
 const MAX_RATE_LIMIT_RETRIES = 3;
 const DEFAULT_RETRY_DELAY_MS = 1000;
 
-type QueryParamValue = string | number | boolean | undefined | readonly string[];
+type QueryParamValue =
+  string | number | boolean | undefined | readonly string[];
 
 function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return typeof value === "object" && value !== null;
 }
 
 function readAsmGroups(value: unknown): AsmGroupSuppression[] {
   const rows = Array.isArray(value)
     ? value
-    : isObject(value) && Array.isArray(value['suppressions'])
-      ? value['suppressions']
+    : isObject(value) && Array.isArray(value["suppressions"])
+      ? value["suppressions"]
       : [];
   return rows.filter((row): row is AsmGroupSuppression => {
-    if (!isObject(row) || typeof row['id'] !== 'number') return false;
-    return typeof row['suppressed'] === 'boolean';
+    if (!isObject(row) || typeof row["id"] !== "number") return false;
+    return typeof row["suppressed"] === "boolean";
   });
 }
 
@@ -30,10 +31,10 @@ function coerceArray<T>(value: unknown): T[] {
   if (Array.isArray(value)) return value as T[];
   if (!isObject(value)) return [];
 
-  const directResult = value['result'];
+  const directResult = value["result"];
   if (Array.isArray(directResult)) return directResult as T[];
 
-  const directResults = value['results'];
+  const directResults = value["results"];
   if (Array.isArray(directResults)) return directResults as T[];
 
   return [];
@@ -46,19 +47,19 @@ export interface SendGridErrorDetail {
 }
 
 function toErrorDetail(value: unknown): SendGridErrorDetail | undefined {
-  if (!isObject(value) || typeof value['message'] !== 'string')
+  if (!isObject(value) || typeof value["message"] !== "string")
     return undefined;
 
-  const fieldValue = value['field'];
+  const fieldValue = value["field"];
   const field =
-    typeof fieldValue === 'string' || fieldValue === null
+    typeof fieldValue === "string" || fieldValue === null
       ? fieldValue
       : undefined;
 
   return {
-    message: value['message'],
+    message: value["message"],
     field,
-    help: value['help'],
+    help: value["help"],
   };
 }
 
@@ -70,7 +71,7 @@ function parseSendGridErrorDetails(rawBody: string): SendGridErrorDetail[] {
     const parsed = JSON.parse(trimmed) as unknown;
     if (!isObject(parsed)) return [{ message: trimmed }];
 
-    const errors = parsed['errors'];
+    const errors = parsed["errors"];
     if (Array.isArray(errors)) {
       const mapped = errors
         .map(toErrorDetail)
@@ -123,7 +124,7 @@ export class SendGridApiError extends Error {
         ? `SendGrid ${params.method} ${params.path} -> ${params.status}: ${lead}`
         : `SendGrid ${params.method} ${params.path} -> ${params.status}`,
     );
-    this.name = 'SendGridApiError';
+    this.name = "SendGridApiError";
     this.status = params.status;
     this.method = params.method;
     this.path = params.path;
@@ -148,13 +149,13 @@ export interface TemplateVersion {
   updated_at: string;
   thumbnail_url?: string;
   test_data?: string;
-  editor?: 'code' | 'design';
+  editor?: "code" | "design";
 }
 
 export interface Template {
   id: string;
   name: string;
-  generation: 'legacy' | 'dynamic';
+  generation: "legacy" | "dynamic";
   updated_at: string;
   versions: TemplateVersion[];
 }
@@ -182,7 +183,7 @@ export interface SendGridMailAttachment {
   content: string;
   filename: string;
   type?: string;
-  disposition?: 'attachment' | 'inline';
+  disposition?: "attachment" | "inline";
   content_id?: string;
 }
 
@@ -227,7 +228,7 @@ export interface SendEmailParams {
   fromName: string;
 }
 
-export type ScheduledSendStatus = 'pause' | 'cancel';
+export type ScheduledSendStatus = "pause" | "cancel";
 
 export interface ScheduledSendState {
   batch_id: string;
@@ -327,24 +328,19 @@ export interface AsmGroupSuppression {
 }
 
 export type SuppressionDeleteType =
-  | 'bounce'
-  | 'block'
-  | 'spam_report'
-  | 'invalid_email'
-  | 'global'
-  | 'group';
+  "bounce" | "block" | "spam_report" | "invalid_email" | "global" | "group";
 
 export type StatsDimension =
-  | 'global'
-  | 'category'
-  | 'category_sums'
-  | 'mailbox_provider'
-  | 'geo'
-  | 'browser'
-  | 'device'
-  | 'client';
+  | "global"
+  | "category"
+  | "category_sums"
+  | "mailbox_provider"
+  | "geo"
+  | "browser"
+  | "device"
+  | "client";
 
-export type StatsAggregation = 'day' | 'week' | 'month';
+export type StatsAggregation = "day" | "week" | "month";
 
 export interface StatsQuery {
   startDate: string;
@@ -417,12 +413,12 @@ export interface SuppressionEntry {
 }
 
 export type SuppressionListType =
-  | 'bounces'
-  | 'blocks'
-  | 'unsubscribes'
-  | 'spam_reports'
-  | 'invalid_emails'
-  | 'global_unsubscribes';
+  | "bounces"
+  | "blocks"
+  | "unsubscribes"
+  | "spam_reports"
+  | "invalid_emails"
+  | "global_unsubscribes";
 
 export interface GlobalStats {
   date: string;
@@ -490,21 +486,18 @@ export interface MailSettingsListResponse {
 }
 
 export type MailSettingName =
-  | 'address_whitelist'
-  | 'bcc'
-  | 'bounce_purge'
-  | 'footer'
-  | 'forward_bounce'
-  | 'forward_spam'
-  | 'plain_content'
-  | 'spam_check'
-  | 'template';
+  | "address_whitelist"
+  | "bcc"
+  | "bounce_purge"
+  | "footer"
+  | "forward_bounce"
+  | "forward_spam"
+  | "plain_content"
+  | "spam_check"
+  | "template";
 
 export type TrackingSettingName =
-  | 'click'
-  | 'open'
-  | 'subscription'
-  | 'google_analytics';
+  "click" | "open" | "subscription" | "google_analytics";
 
 export interface TrackingSettingSummary {
   name?: string;
@@ -521,9 +514,9 @@ export interface TrackingSettingsListResponse {
 
 export interface SendGridAlert {
   id: number;
-  type: 'usage_limit' | 'stats_notification' | string;
+  type: "usage_limit" | "stats_notification" | string;
   email_to?: string;
-  frequency?: 'daily' | 'weekly' | 'monthly' | string;
+  frequency?: "daily" | "weekly" | "monthly" | string;
   percentage?: number;
   created_at?: number;
   updated_at?: number;
@@ -561,7 +554,7 @@ export interface CreateAuthenticatedDomainPayload {
   default?: boolean;
   automatic_security?: boolean;
   custom_dkim_selector?: string;
-  region?: 'global' | 'eu';
+  region?: "global" | "eu";
 }
 
 export interface UpdateBrandedLinkPayload {
@@ -570,16 +563,16 @@ export interface UpdateBrandedLinkPayload {
 }
 
 export interface CreateAlertPayload {
-  type: 'usage_limit' | 'stats_notification';
+  type: "usage_limit" | "stats_notification";
   email_to?: string;
-  frequency?: 'daily' | 'weekly' | 'monthly';
+  frequency?: "daily" | "weekly" | "monthly";
   percentage?: number;
 }
 
 export interface UpdateAlertPayload {
-  type?: 'usage_limit' | 'stats_notification';
+  type?: "usage_limit" | "stats_notification";
   email_to?: string;
-  frequency?: 'daily' | 'weekly' | 'monthly';
+  frequency?: "daily" | "weekly" | "monthly";
   percentage?: number;
 }
 
@@ -603,7 +596,7 @@ export class SendGridClient {
 
     try {
       const nextUrl = new URL(metadataNext, this.baseUrl);
-      return nextUrl.searchParams.get('page_token') ?? undefined;
+      return nextUrl.searchParams.get("page_token") ?? undefined;
     } catch {
       return undefined;
     }
@@ -620,7 +613,7 @@ export class SendGridClient {
     options?: { onBehalfOf?: string; preferEmailLogs?: boolean },
   ) {
     this.apiKey = apiKey;
-    this.baseUrl = baseUrl.replace(/\/+$/u, '');
+    this.baseUrl = baseUrl.replace(/\/+$/u, "");
     const onBehalfOf = options?.onBehalfOf?.trim();
     this.onBehalfOf = onBehalfOf ? onBehalfOf : undefined;
     this.preferEmailLogs = options?.preferEmailLogs ?? false;
@@ -656,7 +649,10 @@ export class SendGridClient {
     for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt++) {
       const signal = currentToolAbortSignal();
       if (signal?.aborted) {
-        throw new DOMException('The MCP client aborted the tool call.', 'AbortError');
+        throw new DOMException(
+          "The MCP client aborted the tool call.",
+          "AbortError",
+        );
       }
       const onBehalfOf = resolveOnBehalfOfHeader(
         currentOnBehalfOf(),
@@ -666,8 +662,8 @@ export class SendGridClient {
         method,
         headers: {
           Authorization: `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-          ...(onBehalfOf ? { 'on-behalf-of': onBehalfOf } : {}),
+          "Content-Type": "application/json",
+          ...(onBehalfOf ? { "on-behalf-of": onBehalfOf } : {}),
         },
         body: body !== undefined ? JSON.stringify(body) : undefined,
         signal,
@@ -677,7 +673,7 @@ export class SendGridClient {
 
       if (res.status === 429 && attempt < MAX_RATE_LIMIT_RETRIES) {
         const retryDelay =
-          parseRetryAfterMs(res.headers.get('retry-after')) ??
+          parseRetryAfterMs(res.headers.get("retry-after")) ??
           DEFAULT_RETRY_DELAY_MS * (attempt + 1);
         await Bun.sleep(retryDelay);
         continue;
@@ -697,8 +693,8 @@ export class SendGridClient {
       status: 429,
       method,
       path,
-      errors: [{ message: 'Rate limit retry attempts exhausted.' }],
-      rawBody: '',
+      errors: [{ message: "Rate limit retry attempts exhausted." }],
+      rawBody: "",
     });
   }
 
@@ -723,7 +719,7 @@ export class SendGridClient {
         method,
         path,
         errors: [
-          { message: 'Expected JSON response but received plain text.' },
+          { message: "Expected JSON response but received plain text." },
         ],
         rawBody,
       });
@@ -736,8 +732,8 @@ export class SendGridClient {
     pageSize = 50,
     pageToken?: string,
   ): Promise<TemplateListResponse> {
-    return this.request<TemplateListResponse>('GET', '/templates', undefined, {
-      generations: 'dynamic',
+    return this.request<TemplateListResponse>("GET", "/templates", undefined, {
+      generations: "dynamic",
       page_size: pageSize,
       page_token: pageToken,
     });
@@ -757,7 +753,7 @@ export class SendGridClient {
   }
 
   getTemplate(templateId: string): Promise<Template> {
-    return this.request<Template>('GET', `/templates/${templateId}`);
+    return this.request<Template>("GET", `/templates/${templateId}`);
   }
 
   updateTemplate(
@@ -765,8 +761,8 @@ export class SendGridClient {
     params: UpdateTemplateParams,
   ): Promise<Template> {
     const body: Record<string, unknown> = {};
-    if (params.name !== undefined) body['name'] = params.name;
-    return this.request<Template>('PATCH', `/templates/${templateId}`, body);
+    if (params.name !== undefined) body["name"] = params.name;
+    return this.request<Template>("PATCH", `/templates/${templateId}`, body);
   }
 
   getTemplateVersion(
@@ -774,15 +770,15 @@ export class SendGridClient {
     versionId: string,
   ): Promise<TemplateVersion> {
     return this.request<TemplateVersion>(
-      'GET',
+      "GET",
       `/templates/${templateId}/versions/${versionId}`,
     );
   }
 
   createTemplate(name: string): Promise<Template> {
-    return this.request<Template>('POST', '/templates', {
+    return this.request<Template>("POST", "/templates", {
       name,
-      generation: 'dynamic',
+      generation: "dynamic",
     });
   }
 
@@ -796,7 +792,7 @@ export class SendGridClient {
     },
   ): Promise<TemplateVersion> {
     return this.request<TemplateVersion>(
-      'POST',
+      "POST",
       `/templates/${templateId}/versions`,
       {
         name: params.name,
@@ -804,7 +800,7 @@ export class SendGridClient {
         html_content: params.htmlContent,
         generate_plain_content: true,
         active: params.active ?? 1,
-        editor: 'code',
+        editor: "code",
       },
     );
   }
@@ -821,15 +817,15 @@ export class SendGridClient {
     }>,
   ): Promise<TemplateVersion> {
     const body: Record<string, unknown> = {};
-    if (params.name !== undefined) body['name'] = params.name;
-    if (params.subject !== undefined) body['subject'] = params.subject;
+    if (params.name !== undefined) body["name"] = params.name;
+    if (params.subject !== undefined) body["subject"] = params.subject;
     if (params.htmlContent !== undefined)
-      body['html_content'] = params.htmlContent;
-    if (params.active !== undefined) body['active'] = params.active;
-    if (params.testData !== undefined) body['test_data'] = params.testData;
+      body["html_content"] = params.htmlContent;
+    if (params.active !== undefined) body["active"] = params.active;
+    if (params.testData !== undefined) body["test_data"] = params.testData;
 
     return this.request<TemplateVersion>(
-      'PATCH',
+      "PATCH",
       `/templates/${templateId}/versions/${versionId}`,
       body,
     );
@@ -840,20 +836,20 @@ export class SendGridClient {
     versionId: string,
   ): Promise<TemplateVersion> {
     return this.request<TemplateVersion>(
-      'POST',
+      "POST",
       `/templates/${templateId}/versions/${versionId}/activate`,
     );
   }
 
   deleteTemplateVersion(templateId: string, versionId: string): Promise<void> {
     return this.request<void>(
-      'DELETE',
+      "DELETE",
       `/templates/${templateId}/versions/${versionId}`,
     );
   }
 
   deleteTemplate(templateId: string): Promise<void> {
-    return this.request<void>('DELETE', `/templates/${templateId}`);
+    return this.request<void>("DELETE", `/templates/${templateId}`);
   }
 
   // ─── Sending & Scheduling ───────────────────────────────────────────────────
@@ -861,10 +857,10 @@ export class SendGridClient {
   async sendMail(
     payload: SendGridMailSendPayload,
   ): Promise<{ messageId: string; statusCode: number }> {
-    const res = await this.requestRaw('POST', '/mail/send', payload);
+    const res = await this.requestRaw("POST", "/mail/send", payload);
     return {
       statusCode: res.status,
-      messageId: res.headers.get('x-message-id') ?? '',
+      messageId: res.headers.get("x-message-id") ?? "",
     };
   }
 
@@ -883,7 +879,7 @@ export class SendGridClient {
   }
 
   createBatchId(): Promise<{ batch_id: string }> {
-    return this.request<{ batch_id: string }>('POST', '/mail/batch');
+    return this.request<{ batch_id: string }>("POST", "/mail/batch");
   }
 
   async upsertScheduledSend(
@@ -891,7 +887,7 @@ export class SendGridClient {
     status: ScheduledSendStatus,
   ): Promise<ScheduledSendState> {
     await this.request<void>(
-      'PATCH',
+      "PATCH",
       `/user/scheduled_sends/${encodeURIComponent(batchId)}`,
       { status },
     );
@@ -900,27 +896,27 @@ export class SendGridClient {
 
   async getScheduledSend(batchId: string): Promise<ScheduledSendState> {
     const payload = await this.request<unknown>(
-      'GET',
+      "GET",
       `/user/scheduled_sends/${encodeURIComponent(batchId)}`,
     );
     const rows = Array.isArray(payload) ? payload : [payload];
     for (const row of rows) {
       if (!isObject(row)) continue;
-      if (row['batch_id'] !== batchId) continue;
-      if (row['status'] !== 'pause' && row['status'] !== 'cancel') continue;
+      if (row["batch_id"] !== batchId) continue;
+      if (row["status"] !== "pause" && row["status"] !== "cancel") continue;
       return {
         batch_id: batchId,
-        status: row['status'],
+        status: row["status"],
       };
     }
     throw new SendGridApiError({
       status: 404,
-      method: 'GET',
+      method: "GET",
       path: `/user/scheduled_sends/${batchId}`,
       errors: [
         {
           message:
-            'No pause or cancel exists for this batch_id. SendGrid returns 200 and an empty array, not 404.',
+            "No pause or cancel exists for this batch_id. SendGrid returns 200 and an empty array, not 404.",
         },
       ],
       rawBody: JSON.stringify(payload),
@@ -928,13 +924,13 @@ export class SendGridClient {
   }
 
   async listScheduledSends(): Promise<ScheduledSendState[]> {
-    const payload = await this.request<unknown>('GET', '/user/scheduled_sends');
+    const payload = await this.request<unknown>("GET", "/user/scheduled_sends");
     return Array.isArray(payload) ? (payload as ScheduledSendState[]) : [];
   }
 
   async resumeScheduledSend(batchId: string): Promise<void> {
     await this.request<void>(
-      'DELETE',
+      "DELETE",
       `/user/scheduled_sends/${encodeURIComponent(batchId)}`,
     );
   }
@@ -947,8 +943,8 @@ export class SendGridClient {
     id?: number;
   }): Promise<VerifiedSender[]> {
     const payload = await this.request<unknown>(
-      'GET',
-      '/verified_senders',
+      "GET",
+      "/verified_senders",
       undefined,
       {
         limit: params?.limit,
@@ -960,12 +956,12 @@ export class SendGridClient {
   }
 
   async listAuthenticatedDomains(): Promise<AuthenticatedDomain[]> {
-    const payload = await this.request<unknown>('GET', '/whitelabel/domains');
+    const payload = await this.request<unknown>("GET", "/whitelabel/domains");
     return coerceArray<AuthenticatedDomain>(payload);
   }
 
   async listBrandedLinks(): Promise<BrandedLink[]> {
-    const payload = await this.request<unknown>('GET', '/whitelabel/links');
+    const payload = await this.request<unknown>("GET", "/whitelabel/links");
     return coerceArray<BrandedLink>(payload);
   }
 
@@ -976,8 +972,8 @@ export class SendGridClient {
     limit = 25,
   ): Promise<SendGridMessageActivityListResponse> {
     return this.request<SendGridMessageActivityListResponse>(
-      'GET',
-      '/messages',
+      "GET",
+      "/messages",
       undefined,
       {
         query,
@@ -988,7 +984,7 @@ export class SendGridClient {
 
   getMessageById(msgId: string): Promise<SendGridMessageActivity> {
     return this.request<SendGridMessageActivity>(
-      'GET',
+      "GET",
       `/messages/${encodeURIComponent(msgId)}`,
     );
   }
@@ -997,12 +993,12 @@ export class SendGridClient {
     includeAccountStatusChange = false,
   ): Promise<EventWebhookSettingsListResponse> {
     return this.request<EventWebhookSettingsListResponse>(
-      'GET',
-      '/user/webhooks/event/settings/all',
+      "GET",
+      "/user/webhooks/event/settings/all",
       undefined,
       {
         include: includeAccountStatusChange
-          ? 'account_status_change'
+          ? "account_status_change"
           : undefined,
       },
     );
@@ -1013,12 +1009,12 @@ export class SendGridClient {
     includeAccountStatusChange = false,
   ): Promise<EventWebhookSettings> {
     return this.request<EventWebhookSettings>(
-      'GET',
+      "GET",
       `/user/webhooks/event/settings/${encodeURIComponent(id)}`,
       undefined,
       {
         include: includeAccountStatusChange
-          ? 'account_status_change'
+          ? "account_status_change"
           : undefined,
       },
     );
@@ -1030,12 +1026,12 @@ export class SendGridClient {
     includeAccountStatusChange = false,
   ): Promise<EventWebhookSettings> {
     return this.request<EventWebhookSettings>(
-      'PATCH',
+      "PATCH",
       `/user/webhooks/event/settings/${encodeURIComponent(id)}`,
       payload,
       {
         include: includeAccountStatusChange
-          ? 'account_status_change'
+          ? "account_status_change"
           : undefined,
       },
     );
@@ -1046,7 +1042,7 @@ export class SendGridClient {
     enabled: boolean,
   ): Promise<{ id: string; public_key: string }> {
     return this.request<{ id: string; public_key: string }>(
-      'PATCH',
+      "PATCH",
       `/user/webhooks/event/settings/signed/${encodeURIComponent(id)}`,
       { enabled },
     );
@@ -1056,15 +1052,15 @@ export class SendGridClient {
     payload: UpdateEventWebhookPayload & { url: string },
   ): Promise<EventWebhookSettings> {
     return this.request<EventWebhookSettings>(
-      'POST',
-      '/user/webhooks/event/settings',
+      "POST",
+      "/user/webhooks/event/settings",
       payload,
     );
   }
 
   deleteEventWebhook(id: string): Promise<void> {
     return this.request<void>(
-      'DELETE',
+      "DELETE",
       `/user/webhooks/event/settings/${encodeURIComponent(id)}`,
     );
   }
@@ -1074,15 +1070,15 @@ export class SendGridClient {
     id?: string;
   }): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>(
-      'POST',
-      '/user/webhooks/event/test',
+      "POST",
+      "/user/webhooks/event/test",
       payload,
     );
   }
 
   getPartnerAccountState(accountId: string): Promise<{ state: string }> {
     return this.request<{ state: string }>(
-      'GET',
+      "GET",
       `/partners/accounts/${encodeURIComponent(accountId)}/state`,
     );
   }
@@ -1090,7 +1086,7 @@ export class SendGridClient {
   // ─── Suppressions & Delivery Diagnostics ────────────────────────────────────
 
   private suppressionPath(type: SuppressionListType): string {
-    if (type === 'global_unsubscribes') return '/suppression/unsubscribes';
+    if (type === "global_unsubscribes") return "/suppression/unsubscribes";
     return `/suppression/${type}`;
   }
 
@@ -1105,7 +1101,7 @@ export class SendGridClient {
     },
   ): Promise<SuppressionEntry[]> {
     return this.request<SuppressionEntry[]>(
-      'GET',
+      "GET",
       this.suppressionPath(type),
       undefined,
       {
@@ -1132,38 +1128,42 @@ export class SendGridClient {
     const encoded = encodeURIComponent(email);
     const [bounces, blocks, globalUnsubscribe, spam, invalidEmails, groups] =
       await Promise.allSettled([
-      this.request<SuppressionEntry[]>(
-        'GET',
-        `/suppression/bounces/${encoded}`,
-      ),
-      this.request<SuppressionEntry[]>('GET', `/suppression/blocks/${encoded}`),
-      this.request<Record<string, unknown>>(
-        'GET',
-        `/asm/suppressions/global/${encoded}`,
-      ),
-      this.request<SuppressionEntry[]>(
-        'GET',
-        `/suppression/spam_reports/${encoded}`,
-      ),
-      this.request<SuppressionEntry[]>(
-        'GET',
-        `/suppression/invalid_emails/${encoded}`,
-      ),
-      this.request<unknown>('GET', `/asm/suppressions/${encoded}`),
-    ]);
+        this.request<SuppressionEntry[]>(
+          "GET",
+          `/suppression/bounces/${encoded}`,
+        ),
+        this.request<SuppressionEntry[]>(
+          "GET",
+          `/suppression/blocks/${encoded}`,
+        ),
+        this.request<Record<string, unknown>>(
+          "GET",
+          `/asm/suppressions/global/${encoded}`,
+        ),
+        this.request<SuppressionEntry[]>(
+          "GET",
+          `/suppression/spam_reports/${encoded}`,
+        ),
+        this.request<SuppressionEntry[]>(
+          "GET",
+          `/suppression/invalid_emails/${encoded}`,
+        ),
+        this.request<unknown>("GET", `/asm/suppressions/${encoded}`),
+      ]);
 
     const get = (result: PromiseSettledResult<SuppressionEntry[]>) =>
-      result.status === 'fulfilled' ? result.value : [];
-    const getObject = (result: PromiseSettledResult<Record<string, unknown>>) =>
-      result.status === 'fulfilled' ? result.value : {};
+      result.status === "fulfilled" ? result.value : [];
+    const getObject = (
+      result: PromiseSettledResult<Record<string, unknown>>,
+    ) => (result.status === "fulfilled" ? result.value : {});
     const global = getObject(globalUnsubscribe);
     const globallyUnsubscribed =
-      typeof global['recipient_email'] === 'string' ||
+      typeof global["recipient_email"] === "string" ||
       Object.keys(global).length > 0;
     const groupPayload =
-      groups.status === 'fulfilled' ? readAsmGroups(groups.value) : [];
+      groups.status === "fulfilled" ? readAsmGroups(groups.value) : [];
     const groupLookupError =
-      groups.status === 'rejected' ? String(groups.reason) : undefined;
+      groups.status === "rejected" ? String(groups.reason) : undefined;
     const suppressedGroups = groupPayload.filter((group) => group.suppressed);
 
     return {
@@ -1192,24 +1192,26 @@ export class SendGridClient {
     groupId?: number;
   }): Promise<void> {
     const email = encodeURIComponent(params.email);
-    if (params.type === 'group') {
+    if (params.type === "group") {
       if (params.groupId === undefined) {
-        throw new Error('groupId is required to delete a group suppression');
+        throw new Error("groupId is required to delete a group suppression");
       }
       return this.request<void>(
-        'DELETE',
+        "DELETE",
         `/asm/groups/${params.groupId}/suppressions/${email}`,
       );
     }
-    const pathByType: Record<Exclude<SuppressionDeleteType, 'group'>, string> =
-      {
-        bounce: `/suppression/bounces/${email}`,
-        block: `/suppression/blocks/${email}`,
-        spam_report: `/suppression/spam_reports/${email}`,
-        invalid_email: `/suppression/invalid_emails/${email}`,
-        global: `/asm/suppressions/global/${email}`,
-      };
-    return this.request<void>('DELETE', pathByType[params.type]);
+    const pathByType: Record<
+      Exclude<SuppressionDeleteType, "group">,
+      string
+    > = {
+      bounce: `/suppression/bounces/${email}`,
+      block: `/suppression/blocks/${email}`,
+      spam_report: `/suppression/spam_reports/${email}`,
+      invalid_email: `/suppression/invalid_emails/${email}`,
+      global: `/asm/suppressions/global/${email}`,
+    };
+    return this.request<void>("DELETE", pathByType[params.type]);
   }
 
   searchEmailLogs(params: {
@@ -1217,7 +1219,7 @@ export class SendGridClient {
     limit?: number;
     subusers?: readonly string[];
   }): Promise<EmailLogListResponse> {
-    return this.request<EmailLogListResponse>('POST', '/logs', {
+    return this.request<EmailLogListResponse>("POST", "/logs", {
       ...(params.query ? { query: params.query } : {}),
       ...(params.limit !== undefined ? { limit: params.limit } : {}),
       ...(params.subusers && params.subusers.length > 0
@@ -1227,11 +1229,11 @@ export class SendGridClient {
   }
 
   getScopes(): Promise<{ scopes: string[] }> {
-    return this.request<{ scopes: string[] }>('GET', '/scopes');
+    return this.request<{ scopes: string[] }>("GET", "/scopes");
   }
 
   async listAsmGroups(): Promise<AsmGroup[]> {
-    const payload = await this.request<unknown>('GET', '/asm/groups');
+    const payload = await this.request<unknown>("GET", "/asm/groups");
     return coerceArray<AsmGroup>(payload);
   }
 
@@ -1240,7 +1242,7 @@ export class SendGridClient {
     description: string;
     is_default?: boolean;
   }): Promise<AsmGroup> {
-    return this.request<AsmGroup>('POST', '/asm/groups', payload);
+    return this.request<AsmGroup>("POST", "/asm/groups", payload);
   }
 
   async listCategories(params?: {
@@ -1248,18 +1250,23 @@ export class SendGridClient {
     offset?: number;
     category?: string;
   }): Promise<string[]> {
-    const payload = await this.request<unknown>('GET', '/categories', undefined, {
-      limit: params?.limit,
-      offset: params?.offset,
-      category: params?.category,
-    });
+    const payload = await this.request<unknown>(
+      "GET",
+      "/categories",
+      undefined,
+      {
+        limit: params?.limit,
+        offset: params?.offset,
+        category: params?.category,
+      },
+    );
     if (!Array.isArray(payload)) return [];
     return payload.flatMap((row) => {
-      if (typeof row === 'string') return [row];
+      if (typeof row === "string") return [row];
       if (
         row &&
-        typeof row === 'object' &&
-        typeof (row as { category?: unknown }).category === 'string'
+        typeof row === "object" &&
+        typeof (row as { category?: unknown }).category === "string"
       ) {
         return [(row as { category: string }).category];
       }
@@ -1270,10 +1277,10 @@ export class SendGridClient {
   async listDomainWarnList(): Promise<DomainWarnList> {
     const payload = await this.request<{
       results?: { hard_failures?: unknown; soft_failures?: unknown };
-    }>('GET', '/verified_senders/domains');
+    }>("GET", "/verified_senders/domains");
     const names = (value: unknown): string[] =>
       Array.isArray(value)
-        ? value.filter((item): item is string => typeof item === 'string')
+        ? value.filter((item): item is string => typeof item === "string")
         : [];
     return {
       hardFailures: names(payload.results?.hard_failures),
@@ -1282,17 +1289,20 @@ export class SendGridClient {
   }
 
   getEnforcedTls(): Promise<EnforcedTlsSettings> {
-    return this.request<EnforcedTlsSettings>('GET', '/user/settings/enforced_tls');
+    return this.request<EnforcedTlsSettings>(
+      "GET",
+      "/user/settings/enforced_tls",
+    );
   }
 
   async listSubusers(params?: {
     username?: string;
     limit?: number;
     offset?: number;
-    region?: 'all' | 'global' | 'eu';
+    region?: "all" | "global" | "eu";
     includeRegion?: boolean;
   }): Promise<SendGridSubuser[]> {
-    const payload = await this.request<unknown>('GET', '/subusers', undefined, {
+    const payload = await this.request<unknown>("GET", "/subusers", undefined, {
       username: params?.username,
       limit: params?.limit,
       offset: params?.offset,
@@ -1308,47 +1318,48 @@ export class SendGridClient {
     startDateOrParams: string | StatsQuery,
     endDate?: string,
   ): Promise<GlobalStats[] | unknown> {
-    if (typeof startDateOrParams === 'string') {
-      return this.request<GlobalStats[]>('GET', '/stats', undefined, {
+    if (typeof startDateOrParams === "string") {
+      return this.request<GlobalStats[]>("GET", "/stats", undefined, {
         start_date: startDateOrParams,
-        aggregated_by: 'day',
+        aggregated_by: "day",
         end_date: endDate,
       });
     }
 
-    const dimension = startDateOrParams.dimension ?? 'global';
+    const dimension = startDateOrParams.dimension ?? "global";
     if (
-      dimension === 'category' &&
+      dimension === "category" &&
       (startDateOrParams.categories?.length ?? 0) === 0
     ) {
       throw new Error(
-        'dimension=category requires categories. GET /v3/categories/stats does not return every category unless they are named.',
+        "dimension=category requires categories. GET /v3/categories/stats does not return every category unless they are named.",
       );
     }
 
     const pathByDimension: Record<StatsDimension, string> = {
-      global: '/stats',
-      category: '/categories/stats',
-      category_sums: '/categories/stats/sums',
-      mailbox_provider: '/mailbox_providers/stats',
-      geo: '/geo/stats',
-      browser: '/browsers/stats',
-      device: '/devices/stats',
-      client: '/clients/stats',
+      global: "/stats",
+      category: "/categories/stats",
+      category_sums: "/categories/stats/sums",
+      mailbox_provider: "/mailbox_providers/stats",
+      geo: "/geo/stats",
+      browser: "/browsers/stats",
+      device: "/devices/stats",
+      client: "/clients/stats",
     };
 
-    return this.request<unknown>('GET', pathByDimension[dimension], undefined, {
+    return this.request<unknown>("GET", pathByDimension[dimension], undefined, {
       start_date: startDateOrParams.startDate,
       end_date: startDateOrParams.endDate,
-      aggregated_by: startDateOrParams.aggregatedBy ?? 'day',
+      aggregated_by: startDateOrParams.aggregatedBy ?? "day",
       categories:
-        dimension === 'category' ? startDateOrParams.categories : undefined,
+        dimension === "category" ? startDateOrParams.categories : undefined,
       mailbox_providers:
-        dimension === 'mailbox_provider'
+        dimension === "mailbox_provider"
           ? startDateOrParams.mailboxProviders
           : undefined,
-      country: dimension === 'geo' ? startDateOrParams.country : undefined,
-      browsers: dimension === 'browser' ? startDateOrParams.browsers : undefined,
+      country: dimension === "geo" ? startDateOrParams.country : undefined,
+      browsers:
+        dimension === "browser" ? startDateOrParams.browsers : undefined,
       limit: startDateOrParams.limit,
     });
   }
@@ -1356,15 +1367,15 @@ export class SendGridClient {
   // ─── Account & User ─────────────────────────────────────────────────────────
 
   getUserAccount(): Promise<UserAccount> {
-    return this.request<UserAccount>('GET', '/user/account');
+    return this.request<UserAccount>("GET", "/user/account");
   }
 
   getUserProfile(): Promise<UserProfile> {
-    return this.request<UserProfile>('GET', '/user/profile');
+    return this.request<UserProfile>("GET", "/user/profile");
   }
 
   getUserCredits(): Promise<UserCredits> {
-    return this.request<UserCredits>('GET', '/user/credits');
+    return this.request<UserCredits>("GET", "/user/credits");
   }
 
   // ─── Mail & Tracking Settings ─────────────────────────────────────────────────
@@ -1374,8 +1385,8 @@ export class SendGridClient {
     offset?: number;
   }): Promise<MailSettingsListResponse> {
     return this.request<MailSettingsListResponse>(
-      'GET',
-      '/mail_settings',
+      "GET",
+      "/mail_settings",
       undefined,
       {
         limit: params?.limit,
@@ -1386,7 +1397,7 @@ export class SendGridClient {
 
   getMailSetting(name: MailSettingName): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>(
-      'GET',
+      "GET",
       `/mail_settings/${encodeURIComponent(name)}`,
     );
   }
@@ -1396,7 +1407,7 @@ export class SendGridClient {
     payload: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>(
-      'PATCH',
+      "PATCH",
       `/mail_settings/${encodeURIComponent(name)}`,
       payload,
     );
@@ -1404,8 +1415,8 @@ export class SendGridClient {
 
   listTrackingSettings(): Promise<TrackingSettingsListResponse> {
     return this.request<TrackingSettingsListResponse>(
-      'GET',
-      '/tracking_settings',
+      "GET",
+      "/tracking_settings",
     );
   }
 
@@ -1413,7 +1424,7 @@ export class SendGridClient {
     name: TrackingSettingName,
   ): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>(
-      'GET',
+      "GET",
       `/tracking_settings/${encodeURIComponent(name)}`,
     );
   }
@@ -1423,7 +1434,7 @@ export class SendGridClient {
     payload: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>(
-      'PATCH',
+      "PATCH",
       `/tracking_settings/${encodeURIComponent(name)}`,
       payload,
     );
@@ -1433,7 +1444,7 @@ export class SendGridClient {
 
   getVerifiedSender(id: number): Promise<VerifiedSender> {
     return this.request<VerifiedSender>(
-      'GET',
+      "GET",
       `/verified_senders/${encodeURIComponent(String(id))}`,
     );
   }
@@ -1441,26 +1452,26 @@ export class SendGridClient {
   createVerifiedSender(
     payload: CreateVerifiedSenderPayload,
   ): Promise<VerifiedSender> {
-    return this.request<VerifiedSender>('POST', '/verified_senders', payload);
+    return this.request<VerifiedSender>("POST", "/verified_senders", payload);
   }
 
   resendVerifiedSenderVerification(id: number): Promise<void> {
     return this.request<void>(
-      'POST',
+      "POST",
       `/verified_senders/resend/${encodeURIComponent(String(id))}`,
     );
   }
 
   deleteVerifiedSender(id: number): Promise<void> {
     return this.request<void>(
-      'DELETE',
+      "DELETE",
       `/verified_senders/${encodeURIComponent(String(id))}`,
     );
   }
 
   getAuthenticatedDomain(id: number): Promise<AuthenticatedDomain> {
     return this.request<AuthenticatedDomain>(
-      'GET',
+      "GET",
       `/whitelabel/domains/${encodeURIComponent(String(id))}`,
     );
   }
@@ -1469,31 +1480,29 @@ export class SendGridClient {
     payload: CreateAuthenticatedDomainPayload,
   ): Promise<AuthenticatedDomain> {
     return this.request<AuthenticatedDomain>(
-      'POST',
-      '/whitelabel/domains',
+      "POST",
+      "/whitelabel/domains",
       payload,
     );
   }
 
-  validateAuthenticatedDomain(
-    id: number,
-  ): Promise<Record<string, unknown>> {
+  validateAuthenticatedDomain(id: number): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>(
-      'POST',
+      "POST",
       `/whitelabel/domains/${encodeURIComponent(String(id))}/validate`,
     );
   }
 
   getBrandedLink(id: number): Promise<BrandedLink> {
     return this.request<BrandedLink>(
-      'GET',
+      "GET",
       `/whitelabel/links/${encodeURIComponent(String(id))}`,
     );
   }
 
   validateBrandedLink(id: number): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>(
-      'POST',
+      "POST",
       `/whitelabel/links/${encodeURIComponent(String(id))}/validate`,
     );
   }
@@ -1503,7 +1512,7 @@ export class SendGridClient {
     payload: UpdateBrandedLinkPayload,
   ): Promise<BrandedLink> {
     return this.request<BrandedLink>(
-      'PATCH',
+      "PATCH",
       `/whitelabel/links/${encodeURIComponent(String(id))}`,
       payload,
     );
@@ -1512,27 +1521,24 @@ export class SendGridClient {
   // ─── Alerts ───────────────────────────────────────────────────────────────────
 
   async listAlerts(): Promise<SendGridAlert[]> {
-    const payload = await this.request<unknown>('GET', '/alerts');
+    const payload = await this.request<unknown>("GET", "/alerts");
     return coerceArray<SendGridAlert>(payload);
   }
 
   getAlert(id: number): Promise<SendGridAlert> {
     return this.request<SendGridAlert>(
-      'GET',
+      "GET",
       `/alerts/${encodeURIComponent(String(id))}`,
     );
   }
 
   createAlert(payload: CreateAlertPayload): Promise<SendGridAlert> {
-    return this.request<SendGridAlert>('POST', '/alerts', payload);
+    return this.request<SendGridAlert>("POST", "/alerts", payload);
   }
 
-  updateAlert(
-    id: number,
-    payload: UpdateAlertPayload,
-  ): Promise<SendGridAlert> {
+  updateAlert(id: number, payload: UpdateAlertPayload): Promise<SendGridAlert> {
     return this.request<SendGridAlert>(
-      'PATCH',
+      "PATCH",
       `/alerts/${encodeURIComponent(String(id))}`,
       payload,
     );
@@ -1540,7 +1546,7 @@ export class SendGridClient {
 
   deleteAlert(id: number): Promise<void> {
     return this.request<void>(
-      'DELETE',
+      "DELETE",
       `/alerts/${encodeURIComponent(String(id))}`,
     );
   }
@@ -1549,8 +1555,8 @@ export class SendGridClient {
 
   async listInboundParseSettings(): Promise<InboundParseSetting[]> {
     const payload = await this.request<unknown>(
-      'GET',
-      '/user/webhooks/parse/settings',
+      "GET",
+      "/user/webhooks/parse/settings",
     );
     return coerceArray<InboundParseSetting>(payload);
   }
@@ -1559,8 +1565,8 @@ export class SendGridClient {
     payload: CreateInboundParsePayload,
   ): Promise<InboundParseSetting> {
     return this.request<InboundParseSetting>(
-      'POST',
-      '/user/webhooks/parse/settings',
+      "POST",
+      "/user/webhooks/parse/settings",
       payload,
     );
   }
@@ -1570,7 +1576,7 @@ export class SendGridClient {
     payload: UpdateInboundParsePayload,
   ): Promise<InboundParseSetting> {
     return this.request<InboundParseSetting>(
-      'PATCH',
+      "PATCH",
       `/user/webhooks/parse/settings/${encodeURIComponent(hostname)}`,
       payload,
     );
@@ -1578,7 +1584,7 @@ export class SendGridClient {
 
   deleteInboundParseSetting(hostname: string): Promise<void> {
     return this.request<void>(
-      'DELETE',
+      "DELETE",
       `/user/webhooks/parse/settings/${encodeURIComponent(hostname)}`,
     );
   }

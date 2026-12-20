@@ -1,6 +1,6 @@
 {
   "name": "@neschadin/sendgrid-mcp",
-  "version": "3.0.3",
+  "version": "3.1.0",
   "mcpName": "io.github.Neschadin/sendgrid-mcp",
   "description": "MCP server for Twilio SendGrid transactional email: preflight send, templates, delivery diagnostics, and console settings",
   "type": "module",

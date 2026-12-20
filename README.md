@@ -39,14 +39,14 @@ One process, one API key. Do not share a hosted instance across tenants.
 
 ### SendGrid
 
-| Variable                 | Default        | Description                                                                                                      |
-| ------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `SENDGRID_FROM_NAME`     | `SendGrid MCP` | Default From display name                                                                                        |
+| Variable                 | Default        | Description                                                                                                                         |
+| ------------------------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `SENDGRID_FROM_NAME`     | `SendGrid MCP` | Default From display name                                                                                                           |
 | `SENDGRID_REGION`        | `global`       | `global` or `eu` (case-insensitive). `eu` uses `https://api.eu.sendgrid.com/v3` and falls back to Email Logs when Activity is empty |
-| `SENDGRID_API_BASE_URL`  | from region    | Override the API host. `https://` or `http://`                                                                   |
-| `SENDGRID_ON_BEHALF_OF`  | —              | Default `on-behalf-of` header: a subuser username, or `account-id <id>`                                          |
-| `READ_ONLY`              | `false`        | `true` blocks send and mutating tools before any request                                                         |
-| `SENDGRID_MCP_LOG_LEVEL` | `info`         | `debug`, `info`, `warn`, or `error`                                                                              |
+| `SENDGRID_API_BASE_URL`  | from region    | Override the API host. `https://` or `http://`                                                                                      |
+| `SENDGRID_ON_BEHALF_OF`  | —              | Default `on-behalf-of` header: a subuser username, or `account-id <id>`                                                             |
+| `READ_ONLY`              | `false`        | `true` blocks send and mutating tools before any request                                                                            |
+| `SENDGRID_MCP_LOG_LEVEL` | `info`         | `debug`, `info`, `warn`, or `error`                                                                                                 |
 
 Every tool also accepts `onBehalfOf`. The value `"parent"` skips `SENDGRID_ON_BEHALF_OF` for that call. List subusers with `sendgrid_list_subusers` (the parent key needs that scope; this key may 403).
 
@@ -60,30 +60,30 @@ Hosts that support Skills over MCP can load the runbooks in [`skills/`](./skills
 
 Leave `MCP_TRANSPORT` unset for stdio. Set `MCP_TRANSPORT=http` to serve Streamable HTTP on `/mcp` (`/health` is unauthenticated).
 
-| Variable              | Default        | Description                                                                 |
-| --------------------- | -------------- | --------------------------------------------------------------------------- |
-| `MCP_HTTP_HOST`       | `127.0.0.1`    | Bind address                                                                |
-| `MCP_HTTP_PORT`       | `3000`         | Port                                                                        |
+| Variable              | Default        | Description                                                                |
+| --------------------- | -------------- | -------------------------------------------------------------------------- |
+| `MCP_HTTP_HOST`       | `127.0.0.1`    | Bind address                                                               |
+| `MCP_HTTP_PORT`       | `3000`         | Port                                                                       |
 | `MCP_AUTH_MODE`       | `token`        | `token` or `none`. `none` is refused when the bind address is not loopback |
 | `MCP_AUTH_TOKEN`      | —              | Bearer token. Required for `token` mode                                    |
-| `MCP_ALLOWED_HOSTS`   | loopback names | Comma-separated `Host` allowlist. Required off loopback                     |
-| `MCP_ALLOWED_ORIGINS` | loopback names | Comma-separated `Origin` allowlist. A missing `Origin` is allowed           |
-| `MCP_TLS_KEY_FILE`    | —              | TLS key. Set together with `MCP_TLS_CERT_FILE`                              |
-| `MCP_TLS_CERT_FILE`   | —              | TLS certificate                                                             |
-| `MCP_TRUST_PROXY`     | `false`        | Allow plaintext HTTP off loopback only behind your own TLS proxy            |
+| `MCP_ALLOWED_HOSTS`   | loopback names | Comma-separated `Host` allowlist. Required off loopback                    |
+| `MCP_ALLOWED_ORIGINS` | loopback names | Comma-separated `Origin` allowlist. A missing `Origin` is allowed          |
+| `MCP_TLS_KEY_FILE`    | —              | TLS key. Set together with `MCP_TLS_CERT_FILE`                             |
+| `MCP_TLS_CERT_FILE`   | —              | TLS certificate                                                            |
+| `MCP_TRUST_PROXY`     | `false`        | Allow plaintext HTTP off loopback only behind your own TLS proxy           |
 
 ### Local Event Webhook receiver
 
 Off until `SENDGRID_EVENT_WEBHOOK_PORT` is set. The buffer is in-memory (default 5000 events) and is dropped when the process exits.
 
-| Variable                                   | Default                   |
-| ------------------------------------------ | ------------------------- |
-| `SENDGRID_EVENT_WEBHOOK_HOST`              | `0.0.0.0`                 |
-| `SENDGRID_EVENT_WEBHOOK_PATH`              | `/sendgrid/events`        |
-| `SENDGRID_EVENT_WEBHOOK_HEALTH_PATH`       | `/sendgrid/events/health` |
-| `SENDGRID_EVENT_WEBHOOK_MAX_EVENTS`        | `5000`                    |
-| `SENDGRID_EVENT_WEBHOOK_VERBOSE`           | `false`                   |
-| `SENDGRID_EVENT_WEBHOOK_REQUIRE_SIGNATURE` | `false`                   |
+| Variable                                   | Default                             |
+| ------------------------------------------ | ----------------------------------- |
+| `SENDGRID_EVENT_WEBHOOK_HOST`              | `0.0.0.0`                           |
+| `SENDGRID_EVENT_WEBHOOK_PATH`              | `/sendgrid/events`                  |
+| `SENDGRID_EVENT_WEBHOOK_HEALTH_PATH`       | `/sendgrid/events/health`           |
+| `SENDGRID_EVENT_WEBHOOK_MAX_EVENTS`        | `5000`                              |
+| `SENDGRID_EVENT_WEBHOOK_VERBOSE`           | `false`                             |
+| `SENDGRID_EVENT_WEBHOOK_REQUIRE_SIGNATURE` | `false`                             |
 | `SENDGRID_EVENT_WEBHOOK_PUBLIC_KEY`        | required when signature is required |
 
 Point the SendGrid Event Webhook URL at the tunnel, for example `https://<ngrok-host>/sendgrid/events`. Read what arrived with `sendgrid_get_received_webhook_events` and `sendgrid_get_webhook_receiver_status`. Create or test the SendGrid-side webhook with `sendgrid_manage_event_webhook`. On protocol 2026-07-28, MCP Events clients can subscribe to `sendgrid.event` for the same buffer.

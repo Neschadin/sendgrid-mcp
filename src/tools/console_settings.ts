@@ -1,10 +1,10 @@
-import type { McpServer } from '@modelcontextprotocol/server';
-import { z } from 'zod';
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
 import type {
   MailSettingName,
   SendGridClient,
   TrackingSettingName,
-} from '../client';
+} from "../client";
 import {
   EnforcedTlsOutputSchema,
   InboundParseSettingsListOutputSchema,
@@ -14,34 +14,34 @@ import {
   paginateArray,
   SettingDetailOutputSchema,
   TrackingSettingsListOutputSchema,
-} from './output_schemas';
+} from "./output_schemas";
 import {
   ListPagingInputFields,
   ReadInputFields,
   registerSendgridTool,
-} from './tool_utils';
+} from "./tool_utils";
 
 const ConfirmTokenSchema = z
-  .literal('CONFIRM')
-  .describe('Safety token required for mutating SendGrid console settings');
+  .literal("CONFIRM")
+  .describe("Safety token required for mutating SendGrid console settings");
 
 const MailSettingNameSchema = z.enum([
-  'address_whitelist',
-  'bcc',
-  'bounce_purge',
-  'footer',
-  'forward_bounce',
-  'forward_spam',
-  'plain_content',
-  'spam_check',
-  'template',
+  "address_whitelist",
+  "bcc",
+  "bounce_purge",
+  "footer",
+  "forward_bounce",
+  "forward_spam",
+  "plain_content",
+  "spam_check",
+  "template",
 ]);
 
 const TrackingSettingNameSchema = z.enum([
-  'click',
-  'open',
-  'subscription',
-  'google_analytics',
+  "click",
+  "open",
+  "subscription",
+  "google_analytics",
 ]);
 
 const SettingValueSchema = z.union([
@@ -56,13 +56,12 @@ export function registerConsoleSettingsTools(
   server: McpServer,
   client: SendGridClient,
 ) {
-
   registerSendgridTool(
     server,
-    'get_enforced_tls',
+    "get_enforced_tls",
     {
       description:
-        'Read Enforced TLS settings (GET /v3/user/settings/enforced_tls). require_tls drops mail when the recipient MX does not offer TLS.',
+        "Read Enforced TLS settings (GET /v3/user/settings/enforced_tls). require_tls drops mail when the recipient MX does not offer TLS.",
       inputSchema: z.object({ ...ReadInputFields }),
       outputSchema: EnforcedTlsOutputSchema,
     },
@@ -78,10 +77,10 @@ export function registerConsoleSettingsTools(
 
   registerSendgridTool(
     server,
-    'list_mail_settings',
+    "list_mail_settings",
     {
       description:
-        'List SendGrid mail settings summaries (footer, bounce purge, spam check, etc.).',
+        "List SendGrid mail settings summaries (footer, bounce purge, spam check, etc.).",
       inputSchema: z.object({ ...ListPagingInputFields }),
       outputSchema: MailSettingsListOutputSchema,
     },
@@ -106,9 +105,9 @@ export function registerConsoleSettingsTools(
 
   registerSendgridTool(
     server,
-    'get_mail_setting',
+    "get_mail_setting",
     {
-      description: 'Read one SendGrid mail setting by name.',
+      description: "Read one SendGrid mail setting by name.",
       inputSchema: z.object({
         setting: MailSettingNameSchema,
         ...ReadInputFields,
@@ -125,10 +124,10 @@ export function registerConsoleSettingsTools(
 
   registerSendgridTool(
     server,
-    'list_tracking_settings',
+    "list_tracking_settings",
     {
       description:
-        'List SendGrid tracking settings summaries (click, open, subscription, etc.).',
+        "List SendGrid tracking settings summaries (click, open, subscription, etc.).",
       inputSchema: z.object({ ...ListPagingInputFields }),
       outputSchema: TrackingSettingsListOutputSchema,
     },
@@ -150,9 +149,9 @@ export function registerConsoleSettingsTools(
 
   registerSendgridTool(
     server,
-    'get_tracking_setting',
+    "get_tracking_setting",
     {
-      description: 'Read one SendGrid tracking setting by name.',
+      description: "Read one SendGrid tracking setting by name.",
       inputSchema: z.object({
         setting: TrackingSettingNameSchema,
         ...ReadInputFields,
@@ -169,9 +168,9 @@ export function registerConsoleSettingsTools(
 
   registerSendgridTool(
     server,
-    'list_inbound_parse_settings',
+    "list_inbound_parse_settings",
     {
-      description: 'List inbound parse (receive email webhook) settings.',
+      description: "List inbound parse (receive email webhook) settings.",
       inputSchema: z.object({ ...ListPagingInputFields }),
       outputSchema: InboundParseSettingsListOutputSchema,
     },
@@ -192,10 +191,10 @@ export function registerConsoleSettingsTools(
 
   registerSendgridTool(
     server,
-    'update_mail_setting',
+    "update_mail_setting",
     {
       description:
-        'Update one SendGrid mail setting (PATCH /mail_settings/{name}). Payload fields depend on setting type.',
+        "Update one SendGrid mail setting (PATCH /mail_settings/{name}). Payload fields depend on setting type.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         setting: MailSettingNameSchema,
@@ -209,7 +208,7 @@ export function registerConsoleSettingsTools(
     async ({ setting, settings }) => ({
       content: [
         {
-          type: 'text',
+          type: "text",
           text: jsonText(
             await client.updateMailSetting(
               setting as MailSettingName,
@@ -223,10 +222,10 @@ export function registerConsoleSettingsTools(
 
   registerSendgridTool(
     server,
-    'update_tracking_setting',
+    "update_tracking_setting",
     {
       description:
-        'Update one SendGrid tracking setting (click/open/subscription/google_analytics).',
+        "Update one SendGrid tracking setting (click/open/subscription/google_analytics).",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         setting: TrackingSettingNameSchema,
@@ -240,7 +239,7 @@ export function registerConsoleSettingsTools(
     async ({ setting, settings }) => ({
       content: [
         {
-          type: 'text',
+          type: "text",
           text: jsonText(
             await client.updateTrackingSetting(
               setting as TrackingSettingName,
@@ -254,10 +253,10 @@ export function registerConsoleSettingsTools(
 
   registerSendgridTool(
     server,
-    'create_inbound_parse_setting',
+    "create_inbound_parse_setting",
     {
       description:
-        'Create inbound parse setting. Hostname MX must point to SendGrid.',
+        "Create inbound parse setting. Hostname MX must point to SendGrid.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         url: z.url(),
@@ -269,7 +268,7 @@ export function registerConsoleSettingsTools(
     async ({ url, hostname, spamCheck, sendRaw }) => ({
       content: [
         {
-          type: 'text',
+          type: "text",
           text: jsonText(
             await client.createInboundParseSetting({
               url,
@@ -285,9 +284,9 @@ export function registerConsoleSettingsTools(
 
   registerSendgridTool(
     server,
-    'update_inbound_parse_setting',
+    "update_inbound_parse_setting",
     {
-      description: 'Update inbound parse setting for a hostname.',
+      description: "Update inbound parse setting for a hostname.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         hostname: z.string().min(1),
@@ -300,7 +299,7 @@ export function registerConsoleSettingsTools(
     async ({ hostname, url, newHostname, spamCheck, sendRaw }) => ({
       content: [
         {
-          type: 'text',
+          type: "text",
           text: jsonText(
             await client.updateInboundParseSetting(hostname, {
               url,
@@ -316,9 +315,9 @@ export function registerConsoleSettingsTools(
 
   registerSendgridTool(
     server,
-    'delete_inbound_parse_setting',
+    "delete_inbound_parse_setting",
     {
-      description: 'Delete inbound parse setting by hostname.',
+      description: "Delete inbound parse setting by hostname.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         hostname: z.string().min(1),
@@ -329,7 +328,7 @@ export function registerConsoleSettingsTools(
       return {
         content: [
           {
-            type: 'text',
+            type: "text",
             text: `Inbound parse setting for hostname "${hostname}" deleted.`,
           },
         ],

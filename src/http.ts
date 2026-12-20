@@ -6,9 +6,9 @@ import {
   originValidationResponse,
   type AuthInfo,
   type McpServer,
-} from '@modelcontextprotocol/server';
-import type { HttpEndpointConfig } from './config';
-import { logError, logInfo, sdkLogger } from './logger';
+} from "@modelcontextprotocol/server";
+import type { HttpEndpointConfig } from "./config";
+import { logError, logInfo, sdkLogger } from "./logger";
 
 function tokenEquals(presented: string, expected: string): boolean {
   const encoder = new TextEncoder();
@@ -26,22 +26,22 @@ export function authorizeBearer(
   request: Request,
   expectedToken: string,
 ): AuthInfo | Response {
-  const header = request.headers.get('authorization');
+  const header = request.headers.get("authorization");
   const presented = header?.match(/^Bearer\s+(\S+)\s*$/iu)?.[1];
   if (!presented || !tokenEquals(presented, expectedToken)) {
-    return new Response(JSON.stringify({ error: 'invalid_token' }), {
+    return new Response(JSON.stringify({ error: "invalid_token" }), {
       status: 401,
       headers: {
-        'content-type': 'application/json',
-        'www-authenticate': 'Bearer error="invalid_token"',
-        'cache-control': 'no-store',
+        "content-type": "application/json",
+        "www-authenticate": 'Bearer error="invalid_token"',
+        "cache-control": "no-store",
       },
     });
   }
 
   return {
     token: presented,
-    clientId: 'static-token',
+    clientId: "static-token",
     scopes: [],
     expiresAt: Math.floor(Date.now() / 1000) + 3600,
   };
@@ -56,7 +56,7 @@ export function createHttpFetch(options: {
   close: () => Promise<void>;
 } {
   const handler = createMcpHandler(options.factory, {
-    legacy: 'stateless',
+    legacy: "stateless",
     onerror: options.onerror,
     logger: sdkLogger,
   });
@@ -74,13 +74,13 @@ export function createHttpFetch(options: {
     fetch: async (request) => {
       const url = new URL(request.url);
       if (
-        request.method === 'GET' &&
-        (url.pathname === '/health' || url.pathname === '/health/')
+        request.method === "GET" &&
+        (url.pathname === "/health" || url.pathname === "/health/")
       ) {
-        return Response.json({ status: 'ok' });
+        return Response.json({ status: "ok" });
       }
-      if (url.pathname !== '/mcp' && url.pathname !== '/mcp/') {
-        return new Response('Not found', { status: 404 });
+      if (url.pathname !== "/mcp" && url.pathname !== "/mcp/") {
+        return new Response("Not found", { status: 404 });
       }
 
       const rejected =
@@ -89,8 +89,8 @@ export function createHttpFetch(options: {
       if (rejected) return rejected;
 
       let authInfo: AuthInfo | undefined;
-      if (options.http.authMode === 'token') {
-        const auth = authorizeBearer(request, options.http.authToken ?? '');
+      if (options.http.authMode === "token") {
+        const auth = authorizeBearer(request, options.http.authToken ?? "");
         if (auth instanceof Response) return auth;
         authInfo = auth;
       }
@@ -124,7 +124,7 @@ export function startHttpServer(options: {
     fetch: endpoint.fetch,
     ...(tls ? { tls } : {}),
   });
-  const scheme = tls ? 'https' : 'http';
+  const scheme = tls ? "https" : "http";
   const url = `${scheme}://${server.hostname ?? options.http.host}:${server.port}/mcp`;
   logInfo(`HTTP MCP listening on ${url}`);
 

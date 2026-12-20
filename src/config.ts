@@ -1,24 +1,24 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 const RegionSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.enum(['global', 'eu']));
+  .pipe(z.enum(["global", "eu"]));
 
 const HttpUrlSchema = z.url({ protocol: /^https?$/ });
 
 const ConfigInputSchema = z.object({
   apiKey: z.string().min(1),
   fromEmail: z.email(),
-  fromName: z.string().min(1).default('SendGrid MCP'),
-  region: RegionSchema.default('global'),
+  fromName: z.string().min(1).default("SendGrid MCP"),
+  region: RegionSchema.default("global"),
   apiBaseUrl: HttpUrlSchema.optional(),
   onBehalfOf: z.string().trim().min(1).optional(),
 });
 
-export type McpTransport = 'stdio' | 'http';
-export type HttpAuthMode = 'token' | 'none';
+export type McpTransport = "stdio" | "http";
+export type HttpAuthMode = "token" | "none";
 
 export interface HttpEndpointConfig {
   host: string;
@@ -39,7 +39,7 @@ export type AppConfig = z.output<typeof ConfigInputSchema> & {
   http?: HttpEndpointConfig;
 };
 
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "localhost"]);
 
 const CONFIG_HELP = `SendGrid MCP credentials missing.
 
@@ -56,16 +56,16 @@ function blankToUndefined(value: string | undefined): string | undefined {
 export function loadConfig(
   env: Record<string, string | undefined> = Bun.env,
 ): AppConfig {
-  const apiKey = blankToUndefined(env['SENDGRID_API_KEY']);
-  const fromEmail = blankToUndefined(env['SENDGRID_FROM_EMAIL']);
+  const apiKey = blankToUndefined(env["SENDGRID_API_KEY"]);
+  const fromEmail = blankToUndefined(env["SENDGRID_FROM_EMAIL"]);
   if (!apiKey || !fromEmail) {
     throw new Error(CONFIG_HELP);
   }
 
-  const region = blankToUndefined(env['SENDGRID_REGION']);
-  const apiBaseUrl = blankToUndefined(env['SENDGRID_API_BASE_URL']);
-  const fromName = blankToUndefined(env['SENDGRID_FROM_NAME']);
-  const onBehalfOf = blankToUndefined(env['SENDGRID_ON_BEHALF_OF']);
+  const region = blankToUndefined(env["SENDGRID_REGION"]);
+  const apiBaseUrl = blankToUndefined(env["SENDGRID_API_BASE_URL"]);
+  const fromName = blankToUndefined(env["SENDGRID_FROM_NAME"]);
+  const onBehalfOf = blankToUndefined(env["SENDGRID_ON_BEHALF_OF"]);
 
   const parsed = ConfigInputSchema.safeParse({
     apiKey,
@@ -83,31 +83,33 @@ export function loadConfig(
 
   const resolvedBaseUrl =
     parsed.data.apiBaseUrl ??
-    (parsed.data.region === 'eu'
-      ? 'https://api.eu.sendgrid.com/v3'
-      : 'https://api.sendgrid.com/v3');
+    (parsed.data.region === "eu"
+      ? "https://api.eu.sendgrid.com/v3"
+      : "https://api.sendgrid.com/v3");
 
   const transport = resolveTransport(env);
-  const http = transport === 'http' ? resolveHttpEndpoint(env) : undefined;
+  const http = transport === "http" ? resolveHttpEndpoint(env) : undefined;
 
   return {
     ...parsed.data,
-    apiBaseUrl: resolvedBaseUrl.replace(/\/+$/u, ''),
-    preferEmailLogs: parsed.data.region === 'eu',
+    apiBaseUrl: resolvedBaseUrl.replace(/\/+$/u, ""),
+    preferEmailLogs: parsed.data.region === "eu",
     transport,
     ...(http ? { http } : {}),
   };
 }
 
-function resolveTransport(env: Record<string, string | undefined>): McpTransport {
-  const raw = blankToUndefined(env['MCP_TRANSPORT'])?.toLowerCase() ?? 'stdio';
-  if (raw === 'stdio' || raw === 'http') return raw;
-  throw new Error('MCP_TRANSPORT must be stdio or http');
+function resolveTransport(
+  env: Record<string, string | undefined>,
+): McpTransport {
+  const raw = blankToUndefined(env["MCP_TRANSPORT"])?.toLowerCase() ?? "stdio";
+  if (raw === "stdio" || raw === "http") return raw;
+  throw new Error("MCP_TRANSPORT must be stdio or http");
 }
 
 function splitList(value: string | undefined): string[] {
-  return (value ?? '')
-    .split(',')
+  return (value ?? "")
+    .split(",")
     .map((item) => item.trim())
     .filter((item) => item.length > 0);
 }
@@ -115,35 +117,40 @@ function splitList(value: string | undefined): string[] {
 function resolveHttpEndpoint(
   env: Record<string, string | undefined>,
 ): HttpEndpointConfig {
-  const host = blankToUndefined(env['MCP_HTTP_HOST']) ?? '127.0.0.1';
-  const portRaw = blankToUndefined(env['MCP_HTTP_PORT']) ?? '3000';
+  const host = blankToUndefined(env["MCP_HTTP_HOST"]) ?? "127.0.0.1";
+  const portRaw = blankToUndefined(env["MCP_HTTP_PORT"]) ?? "3000";
   const port = Number(portRaw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('MCP_HTTP_PORT must be an integer from 1 to 65535');
+    throw new Error("MCP_HTTP_PORT must be an integer from 1 to 65535");
   }
 
-  const authRaw = blankToUndefined(env['MCP_AUTH_MODE'])?.toLowerCase() ?? 'token';
-  if (authRaw !== 'token' && authRaw !== 'none') {
-    throw new Error('MCP_AUTH_MODE must be token or none');
+  const authRaw =
+    blankToUndefined(env["MCP_AUTH_MODE"])?.toLowerCase() ?? "token";
+  if (authRaw !== "token" && authRaw !== "none") {
+    throw new Error("MCP_AUTH_MODE must be token or none");
   }
-  const authToken = blankToUndefined(env['MCP_AUTH_TOKEN']);
+  const authToken = blankToUndefined(env["MCP_AUTH_TOKEN"]);
   const loopback = LOOPBACK_HOSTS.has(host);
-  if (authRaw === 'none' && !loopback) {
+  if (authRaw === "none" && !loopback) {
     throw new Error(
-      'MCP_AUTH_MODE=none is only allowed when MCP_HTTP_HOST is loopback. Set MCP_AUTH_TOKEN.',
+      "MCP_AUTH_MODE=none is only allowed when MCP_HTTP_HOST is loopback. Set MCP_AUTH_TOKEN.",
     );
   }
-  if (authRaw === 'token' && !authToken) {
-    throw new Error('MCP_AUTH_TOKEN is required when MCP_TRANSPORT=http and MCP_AUTH_MODE=token');
+  if (authRaw === "token" && !authToken) {
+    throw new Error(
+      "MCP_AUTH_TOKEN is required when MCP_TRANSPORT=http and MCP_AUTH_MODE=token",
+    );
   }
 
-  const tlsKeyFile = blankToUndefined(env['MCP_TLS_KEY_FILE']);
-  const tlsCertFile = blankToUndefined(env['MCP_TLS_CERT_FILE']);
+  const tlsKeyFile = blankToUndefined(env["MCP_TLS_KEY_FILE"]);
+  const tlsCertFile = blankToUndefined(env["MCP_TLS_CERT_FILE"]);
   if (Boolean(tlsKeyFile) !== Boolean(tlsCertFile)) {
-    throw new Error('MCP_TLS_KEY_FILE and MCP_TLS_CERT_FILE must be set together');
+    throw new Error(
+      "MCP_TLS_KEY_FILE and MCP_TLS_CERT_FILE must be set together",
+    );
   }
-  const trustProxy = ['1', 'true', 'yes', 'on'].includes(
-    blankToUndefined(env['MCP_TRUST_PROXY'])?.toLowerCase() ?? '',
+  const trustProxy = ["1", "true", "yes", "on"].includes(
+    blankToUndefined(env["MCP_TRUST_PROXY"])?.toLowerCase() ?? "",
   );
   if (!loopback && !tlsKeyFile && !trustProxy) {
     throw new Error(
@@ -151,11 +158,11 @@ function resolveHttpEndpoint(
     );
   }
 
-  const allowedHosts = splitList(env['MCP_ALLOWED_HOSTS']);
-  const allowedOrigins = splitList(env['MCP_ALLOWED_ORIGINS']);
+  const allowedHosts = splitList(env["MCP_ALLOWED_HOSTS"]);
+  const allowedOrigins = splitList(env["MCP_ALLOWED_ORIGINS"]);
   if (!loopback && allowedHosts.length === 0) {
     throw new Error(
-      'MCP_ALLOWED_HOSTS is required when MCP_HTTP_HOST is not loopback',
+      "MCP_ALLOWED_HOSTS is required when MCP_HTTP_HOST is not loopback",
     );
   }
 
@@ -177,7 +184,7 @@ export const MAX_TOOL_INPUT_ELEMENTS = 10_000;
 export function buildServerInstructions(config: AppConfig): string {
   const behalf = config.onBehalfOf
     ? `on-behalf-of: ${config.onBehalfOf}`
-    : 'on-behalf-of: not set';
+    : "on-behalf-of: not set";
 
   return `SendGrid MCP for transactional email, dynamic templates, delivery diagnostics, and console settings. Contact and list marketing CRUD is out of scope.
 
@@ -193,5 +200,5 @@ Workflow:
 6. Mutating tools require confirmToken "CONFIRM". Optional idempotencyKey on mutating tools: reuse the same key and arguments to retry without repeating the SendGrid action. Tool arguments are rejected above ${MAX_TOOL_INPUT_ELEMENTS} combined array elements and object members. Responses redact oauth_client_secret and api_key values.
 7. Subusers: sendgrid_list_subusers, then pass username as onBehalfOf. onBehalfOf="parent" ignores SENDGRID_ON_BEHALF_OF for that call.
 8. Event Webhooks: list/get/update/toggle, or sendgrid_manage_event_webhook with action create|delete|test and confirmToken "CONFIRM".
-9. Transport: ${config.transport}${config.http ? ` at ${config.http.host}:${config.http.port}/mcp (${config.http.authMode} auth)` : ''}.`;
+9. Transport: ${config.transport}${config.http ? ` at ${config.http.host}:${config.http.port}/mcp (${config.http.authMode} auth)` : ""}.`;
 }

@@ -1,13 +1,13 @@
-import type { McpServer } from '@modelcontextprotocol/server';
-import { z } from 'zod';
-import { isSendGridApiError, type SendGridClient } from '../client';
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import { isSendGridApiError, type SendGridClient } from "../client";
 import {
   formatToolError,
   ListPagingInputFields,
   ReadInputFields,
   registerSendgridTool,
   ResponseFormatSchema,
-} from './tool_utils';
+} from "./tool_utils";
 import {
   AnalyzeEngagementOutputSchema,
   AsmGroupListOutputSchema,
@@ -31,7 +31,7 @@ import {
   buildPaginationMeta,
   jsonReadResult,
   paginateArray,
-} from './output_schemas';
+} from "./output_schemas";
 import {
   activityListMeta,
   compileActivitySearch,
@@ -39,13 +39,13 @@ import {
   searchActivityOrLogs,
   summarizeActivityMessage,
   traceMessage,
-} from './delivery_trace';
+} from "./delivery_trace";
 import {
   clearStoredWebhookEvents,
   getStoredWebhookEvents,
   getWebhookReceiverStatus,
-} from '../webhook_receiver';
-import { classifySendGridError } from './classify_error';
+} from "../webhook_receiver";
+import { classifySendGridError } from "./classify_error";
 
 type EngagementEvent = {
   event: string;
@@ -58,13 +58,18 @@ type EngagementEvent = {
 };
 
 const ConfirmTokenSchema = z
-  .literal('CONFIRM')
-  .describe('Required confirmation token');
+  .literal("CONFIRM")
+  .describe("Required confirmation token");
 
-const SHORT_STATS_WINDOW = new Set(['browser', 'device', 'client']);
+const SHORT_STATS_WINDOW = new Set(["browser", "device", "client"]);
 
 function collectStatTotals(payload: unknown): {
-  totals: { requests: number; delivered: number; bounces: number; opens: number };
+  totals: {
+    requests: number;
+    delivered: number;
+    bounces: number;
+    opens: number;
+  };
   lines: string[];
 } {
   const totals = { requests: 0, delivered: 0, bounces: 0, opens: 0 };
@@ -74,57 +79,62 @@ function collectStatTotals(payload: unknown): {
       for (const item of value) visit(item, prefix);
       return;
     }
-    if (!value || typeof value !== 'object') return;
+    if (!value || typeof value !== "object") return;
     const record = value as Record<string, unknown>;
-    const date = typeof record['date'] === 'string' ? record['date'] : prefix;
-    const name = typeof record['name'] === 'string' ? record['name'] : undefined;
-    const metrics = record['metrics'];
-    if (metrics && typeof metrics === 'object') {
+    const date = typeof record["date"] === "string" ? record["date"] : prefix;
+    const name =
+      typeof record["name"] === "string" ? record["name"] : undefined;
+    const metrics = record["metrics"];
+    if (metrics && typeof metrics === "object") {
       const metric = metrics as Record<string, unknown>;
-      if (typeof metric['requests'] === 'number') {
+      if (typeof metric["requests"] === "number") {
         const delivered =
-          typeof metric['delivered'] === 'number' ? metric['delivered'] : 0;
+          typeof metric["delivered"] === "number" ? metric["delivered"] : 0;
         const bounces =
-          typeof metric['bounces'] === 'number' ? metric['bounces'] : 0;
-        const opens = typeof metric['opens'] === 'number' ? metric['opens'] : 0;
-        totals.requests += metric['requests'];
+          typeof metric["bounces"] === "number" ? metric["bounces"] : 0;
+        const opens = typeof metric["opens"] === "number" ? metric["opens"] : 0;
+        totals.requests += metric["requests"];
         totals.delivered += delivered;
         totals.bounces += bounces;
         totals.opens += opens;
-        const label = [date, name].filter((part) => part && part.length > 0).join(' ');
+        const label = [date, name]
+          .filter((part) => part && part.length > 0)
+          .join(" ");
         lines.push(
-          `${label}: requests=${metric['requests']} delivered=${delivered} bounces=${bounces} opens=${opens}`,
+          `${label}: requests=${metric["requests"]} delivered=${delivered} bounces=${bounces} opens=${opens}`,
         );
       }
     }
-    if (Array.isArray(record['stats'])) visit(record['stats'], date);
+    if (Array.isArray(record["stats"])) visit(record["stats"], date);
   };
-  visit(payload, '');
+  visit(payload, "");
   return { totals, lines };
 }
 
-function asStatsSeries(payload: unknown): Record<string, unknown>[] | undefined {
+function asStatsSeries(
+  payload: unknown,
+): Record<string, unknown>[] | undefined {
   if (!Array.isArray(payload)) return undefined;
   const series = payload.filter(
     (item): item is Record<string, unknown> =>
-      !!item && typeof item === 'object' && !Array.isArray(item),
+      !!item && typeof item === "object" && !Array.isArray(item),
   );
   return series.length > 0 ? series : undefined;
 }
 
 const DateSchema = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD')
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD")
   .refine((value) => {
     const date = new Date(`${value}T00:00:00.000Z`);
     return (
       !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
     );
-  }, 'Invalid calendar date');
+  }, "Invalid calendar date");
 
 function domainFromEmail(email?: string): string {
-  if (!email) return '';
-  return email.trim().toLowerCase().split('@')[1] ?? '';
+  if (!email) return "";
+  return email.trim().toLowerCase().split("@")[1] ?? "";
 }
 
 function normalize(text: string): string {
@@ -132,7 +142,7 @@ function normalize(text: string): string {
 }
 
 function summarizeRates(requests: number, delivered: number): string {
-  if (requests === 0) return '0%';
+  if (requests === 0) return "0%";
   return `${((delivered / requests) * 100).toFixed(1)}%`;
 }
 
@@ -158,10 +168,10 @@ export function registerDiagnosticsTools(
 ) {
   registerSendgridTool(
     server,
-    'search_message_activity',
+    "search_message_activity",
     {
       description:
-        'Search SendGrid Email Activity (GET /v3/messages). Pass xMessageId for the Mail Send x-message-id header; it is compiled to msg_id LIKE. offset is not supported by this API. Rate limit is 6 requests per minute. On 403/404, or an empty EU Activity result, falls back to POST /v3/logs.',
+        "Search SendGrid Email Activity (GET /v3/messages). Pass xMessageId for the Mail Send x-message-id header; it is compiled to msg_id LIKE. offset is not supported by this API. Rate limit is 6 requests per minute. On 403/404, or an empty EU Activity result, falls back to POST /v3/logs.",
       inputSchema: z
         .object({
           query: z
@@ -176,7 +186,7 @@ export function registerDiagnosticsTools(
             .min(1)
             .optional()
             .describe(
-              'x-message-id from the POST /v3/mail/send response header. Compiled to msg_id LIKE \'<id>%\'. This is not the full msg_id.',
+              "x-message-id from the POST /v3/mail/send response header. Compiled to msg_id LIKE '<id>%'. This is not the full msg_id.",
             ),
           limit: z.number().int().min(1).max(1000).optional(),
           offset: z
@@ -185,16 +195,16 @@ export function registerDiagnosticsTools(
             .min(0)
             .optional()
             .describe(
-              'Not supported by GET /v3/messages. Values above 0 return an error. Narrow the query instead.',
+              "Not supported by GET /v3/messages. Values above 0 return an error. Narrow the query instead.",
             ),
           response_format: ResponseFormatSchema.optional(),
         })
         .superRefine((value, ctx) => {
           if (!value.query && !value.xMessageId) {
             ctx.addIssue({
-              code: 'custom',
-              message: 'Provide query or xMessageId',
-              path: ['query'],
+              code: "custom",
+              message: "Provide query or xMessageId",
+              path: ["query"],
             });
           }
         }),
@@ -209,18 +219,20 @@ export function registerDiagnosticsTools(
         const messages = found.messages;
         const pagination = activityListMeta(messages.length, pageLimit);
         const notes = [found.note, pagination.note].filter(
-          (item): item is string => typeof item === 'string',
+          (item): item is string => typeof item === "string",
         );
-        const rows = messages.map((message) => summarizeActivityMessage(message));
+        const rows = messages.map((message) =>
+          summarizeActivityMessage(message),
+        );
         const body =
           rows.length === 0
             ? `No messages matched query: ${compiled}`
             : [
                 `Matched messages: ${rows.length}`,
                 `Source: ${found.source}`,
-                '',
+                "",
                 ...rows.map((row) => `- ${row}`),
-              ].join('\n');
+              ].join("\n");
 
         return jsonReadResult(
           {
@@ -231,17 +243,17 @@ export function registerDiagnosticsTools(
             next_offset: pagination.next_offset,
             messages,
             source: found.source,
-            ...(notes.length > 0 ? { note: notes.join('\n') } : {}),
+            ...(notes.length > 0 ? { note: notes.join("\n") } : {}),
           },
-          [...notes, ...(notes.length > 0 ? [''] : []), body].join('\n'),
+          [...notes, ...(notes.length > 0 ? [""] : []), body].join("\n"),
           response_format,
         );
       } catch (error) {
         if (isSendGridApiError(error)) {
           const addonHint =
             error.status === 403 || error.status === 404
-              ? '\nHint: Email Activity API may require the Email Activity add-on.'
-              : '';
+              ? "\nHint: Email Activity API may require the Email Activity add-on."
+              : "";
           throw new Error(
             `Failed to query Email Activity API.${addonHint}\n${formatToolError(error)}`,
           );
@@ -253,10 +265,10 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'get_message_activity',
+    "get_message_activity",
     {
       description:
-        'Get Email Activity for one message. msgId may be a full msg_id or the Mail Send x-message-id (resolved with msg_id LIKE). On Activity 403/404 for a full id, falls back to POST /v3/logs.',
+        "Get Email Activity for one message. msgId may be a full msg_id or the Mail Send x-message-id (resolved with msg_id LIKE). On Activity 403/404 for a full id, falls back to POST /v3/logs.",
       inputSchema: z.object({
         msgId: z.string().min(1),
         ...ReadInputFields,
@@ -269,15 +281,20 @@ export function registerDiagnosticsTools(
         const summary = summarizeActivityMessage(traced.message);
         return jsonReadResult(
           traced.message,
-          [summary, ...(traced.note ? ['', traced.note] : []), '', JSON.stringify(traced.message, null, 2)].join('\n'),
+          [
+            summary,
+            ...(traced.note ? ["", traced.note] : []),
+            "",
+            JSON.stringify(traced.message, null, 2),
+          ].join("\n"),
           response_format,
         );
       } catch (error) {
         if (isSendGridApiError(error)) {
           const addonHint =
             error.status === 403 || error.status === 404
-              ? '\nHint: Email Activity API access may be unavailable without add-on.'
-              : '';
+              ? "\nHint: Email Activity API access may be unavailable without add-on."
+              : "";
           throw new Error(
             `Failed to load message activity.${addonHint}\n${formatToolError(error)}`,
           );
@@ -289,10 +306,10 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'list_event_webhooks',
+    "list_event_webhooks",
     {
       description:
-        'List all Event Webhook configurations directly from SendGrid.',
+        "List all Event Webhook configurations directly from SendGrid.",
       inputSchema: z.object({
         includeAccountStatusChange: z.boolean().optional(),
         ...ListPagingInputFields,
@@ -307,17 +324,17 @@ export function registerDiagnosticsTools(
       const { items, pagination } = paginateArray(webhooks, limit, offset);
       const rows = items.map((webhook) => {
         return [
-          `- id=${webhook.id ?? 'n/a'}`,
+          `- id=${webhook.id ?? "n/a"}`,
           `enabled=${String(webhook.enabled ?? false)}`,
-          `url=${String(webhook.url ?? 'n/a')}`,
+          `url=${String(webhook.url ?? "n/a")}`,
           `delivered=${String(webhook.delivered ?? false)}`,
           `bounce=${String(webhook.bounce ?? false)}`,
           `deferred=${String(webhook.deferred ?? false)}`,
           `dropped=${String(webhook.dropped ?? false)}`,
           `open=${String(webhook.open ?? false)}`,
           `click=${String(webhook.click ?? false)}`,
-          `public_key=${webhook.public_key ? 'set' : 'not-set'}`,
-        ].join(' | ');
+          `public_key=${webhook.public_key ? "set" : "not-set"}`,
+        ].join(" | ");
       });
 
       return jsonReadResult(
@@ -327,13 +344,13 @@ export function registerDiagnosticsTools(
           webhooks: items,
         },
         rows.length === 0
-          ? 'No event webhooks found.'
+          ? "No event webhooks found."
           : [
-              `Max allowed webhooks: ${response.max_allowed ?? 'n/a'}`,
+              `Max allowed webhooks: ${response.max_allowed ?? "n/a"}`,
               `Configured webhooks: ${pagination.total_count}`,
-              '',
+              "",
               ...rows,
-            ].join('\n'),
+            ].join("\n"),
         response_format,
       );
     },
@@ -341,9 +358,9 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'get_event_webhook',
+    "get_event_webhook",
     {
-      description: 'Get one Event Webhook config by ID from SendGrid.',
+      description: "Get one Event Webhook config by ID from SendGrid.",
       inputSchema: z.object({
         id: z.string().min(1),
         includeAccountStatusChange: z.boolean().optional(),
@@ -356,20 +373,24 @@ export function registerDiagnosticsTools(
         id,
         includeAccountStatusChange ?? false,
       );
-      return jsonReadResult(webhook, JSON.stringify(webhook, null, 2), response_format);
+      return jsonReadResult(
+        webhook,
+        JSON.stringify(webhook, null, 2),
+        response_format,
+      );
     },
   );
 
   registerSendgridTool(
     server,
-    'update_event_webhook',
+    "update_event_webhook",
     {
       description:
-        'Update Event Webhook settings in SendGrid (URL, enabled flag, and event toggles).',
+        "Update Event Webhook settings in SendGrid (URL, enabled flag, and event toggles).",
       inputSchema: z.object({
         confirmToken: z
-          .literal('CONFIRM')
-          .describe('Safety token required for mutating webhook settings'),
+          .literal("CONFIRM")
+          .describe("Safety token required for mutating webhook settings"),
         id: z.string().min(1),
         includeAccountStatusChange: z.boolean().optional(),
         enabled: z.boolean().optional(),
@@ -440,21 +461,21 @@ export function registerDiagnosticsTools(
       );
 
       return {
-        content: [{ type: 'text', text: JSON.stringify(updated, null, 2) }],
+        content: [{ type: "text", text: JSON.stringify(updated, null, 2) }],
       };
     },
   );
 
   registerSendgridTool(
     server,
-    'toggle_event_webhook_signature',
+    "toggle_event_webhook_signature",
     {
       description:
-        'Enable or disable SendGrid signature verification for a specific Event Webhook.',
+        "Enable or disable SendGrid signature verification for a specific Event Webhook.",
       inputSchema: z.object({
         confirmToken: z
-          .literal('CONFIRM')
-          .describe('Safety token required for mutating webhook settings'),
+          .literal("CONFIRM")
+          .describe("Safety token required for mutating webhook settings"),
         id: z.string().min(1),
         enabled: z.boolean(),
       }),
@@ -467,12 +488,12 @@ export function registerDiagnosticsTools(
       return {
         content: [
           {
-            type: 'text',
+            type: "text",
             text: [
               `Webhook ID: ${response.id}`,
-              `Signature verification: ${enabled ? 'enabled' : 'disabled'}`,
-              `Public key: ${response.public_key ? 'present' : 'not present'}`,
-            ].join('\n'),
+              `Signature verification: ${enabled ? "enabled" : "disabled"}`,
+              `Public key: ${response.public_key ? "present" : "not present"}`,
+            ].join("\n"),
           },
         ],
       };
@@ -500,38 +521,38 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'manage_event_webhook',
+    "manage_event_webhook",
     {
       description:
-        'Create, delete, or test a SendGrid Event Webhook. create requires url. delete requires id. test sends a sample event to url, or to the saved webhook url when only id is set.',
+        "Create, delete, or test a SendGrid Event Webhook. create requires url. delete requires id. test sends a sample event to url, or to the saved webhook url when only id is set.",
       inputSchema: z
         .object({
           confirmToken: ConfirmTokenSchema,
-          action: z.enum(['create', 'delete', 'test']),
+          action: z.enum(["create", "delete", "test"]),
           id: z.string().min(1).optional(),
           url: z.url().optional(),
           ...WebhookEventFields,
         })
         .superRefine((value, ctx) => {
-          if (value.action === 'create' && !value.url) {
+          if (value.action === "create" && !value.url) {
             ctx.addIssue({
-              code: 'custom',
-              message: 'url is required when action is create',
-              path: ['url'],
+              code: "custom",
+              message: "url is required when action is create",
+              path: ["url"],
             });
           }
-          if (value.action === 'delete' && !value.id) {
+          if (value.action === "delete" && !value.id) {
             ctx.addIssue({
-              code: 'custom',
-              message: 'id is required when action is delete',
-              path: ['id'],
+              code: "custom",
+              message: "id is required when action is delete",
+              path: ["id"],
             });
           }
-          if (value.action === 'test' && !value.url && !value.id) {
+          if (value.action === "test" && !value.url && !value.id) {
             ctx.addIssue({
-              code: 'custom',
-              message: 'test requires url or id',
-              path: ['url'],
+              code: "custom",
+              message: "test requires url or id",
+              path: ["url"],
             });
           }
         }),
@@ -577,7 +598,7 @@ export function registerDiagnosticsTools(
         oauth_token_url: oauthTokenUrl ?? undefined,
       };
 
-      if (action === 'delete') {
+      if (action === "delete") {
         await client.deleteEventWebhook(id!);
         return jsonReadResult(
           { action, id: id ?? null, url: null },
@@ -586,21 +607,26 @@ export function registerDiagnosticsTools(
       }
 
       let targetUrl = url;
-      if (action === 'test' && !targetUrl && id) {
+      if (action === "test" && !targetUrl && id) {
         const existing = await client.getEventWebhook(id);
         targetUrl = existing.url;
       }
       if (!targetUrl) {
-        throw new Error('Event Webhook url is missing.');
+        throw new Error("Event Webhook url is missing.");
       }
 
-      if (action === 'create') {
+      if (action === "create") {
         const webhook = await client.createEventWebhook({
           ...eventPayload,
           url: targetUrl,
         });
         return jsonReadResult(
-          { action, id: webhook.id ?? null, url: webhook.url ?? targetUrl, webhook },
+          {
+            action,
+            id: webhook.id ?? null,
+            url: webhook.url ?? targetUrl,
+            webhook,
+          },
           `Created Event Webhook ${webhook.id} -> ${webhook.url ?? targetUrl}`,
         );
       }
@@ -615,25 +641,29 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'get_webhook_receiver_status',
+    "get_webhook_receiver_status",
     {
       description:
-        'Show local webhook receiver status for incoming SendGrid Event Webhook posts.',
+        "Show local webhook receiver status for incoming SendGrid Event Webhook posts.",
       inputSchema: z.object({ ...ReadInputFields }),
       outputSchema: WebhookReceiverStatusOutputSchema,
     },
     async ({ response_format }) => {
       const status = getWebhookReceiverStatus();
-      return jsonReadResult(status, JSON.stringify(status, null, 2), response_format);
+      return jsonReadResult(
+        status,
+        JSON.stringify(status, null, 2),
+        response_format,
+      );
     },
   );
 
   registerSendgridTool(
     server,
-    'get_received_webhook_events',
+    "get_received_webhook_events",
     {
       description:
-        'Read recent Event Webhook payloads captured by this server (for SendGrid-side diagnostics).',
+        "Read recent Event Webhook payloads captured by this server (for SendGrid-side diagnostics).",
       inputSchema: z.object({
         limit: z.number().int().min(1).max(5000).optional(),
         eventType: z.string().optional(),
@@ -671,7 +701,7 @@ export function registerDiagnosticsTools(
       return jsonReadResult(
         { ...pagination, events },
         events.length === 0
-          ? 'No matching webhook events captured.'
+          ? "No matching webhook events captured."
           : JSON.stringify(events, null, 2),
         response_format,
       );
@@ -680,13 +710,13 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'clear_received_webhook_events',
+    "clear_received_webhook_events",
     {
-      description: 'Clear locally captured SendGrid Event Webhook payloads.',
+      description: "Clear locally captured SendGrid Event Webhook payloads.",
       inputSchema: z.object({
         confirm: z
           .boolean()
-          .describe('Safety switch: must be true to clear buffered events'),
+          .describe("Safety switch: must be true to clear buffered events"),
       }),
     },
     async ({ confirm }) => {
@@ -694,25 +724,25 @@ export function registerDiagnosticsTools(
         return {
           content: [
             {
-              type: 'text',
-              text: 'Skipped. Set confirm=true to clear captured events.',
+              type: "text",
+              text: "Skipped. Set confirm=true to clear captured events.",
             },
           ],
         };
       }
       clearStoredWebhookEvents();
       return {
-        content: [{ type: 'text', text: 'Captured webhook events cleared.' }],
+        content: [{ type: "text", text: "Captured webhook events cleared." }],
       };
     },
   );
 
   registerSendgridTool(
     server,
-    'classify_sendgrid_error',
+    "classify_sendgrid_error",
     {
       description:
-        'Classify SendGrid API errors and return likely causes with targeted remediation steps.',
+        "Classify SendGrid API errors and return likely causes with targeted remediation steps.",
       inputSchema: z
         .object({
           statusCode: z.number().int().optional(),
@@ -725,12 +755,12 @@ export function registerDiagnosticsTools(
             value.statusCode !== undefined ||
             (value.errorMessage?.trim().length ?? 0) > 0 ||
             (value.rawBody?.trim().length ?? 0) > 0,
-          'Provide at least one of statusCode, errorMessage, or rawBody.',
+          "Provide at least one of statusCode, errorMessage, or rawBody.",
         ),
       outputSchema: ClassifyErrorOutputSchema,
     },
     async ({ statusCode, errorMessage, rawBody, response_format }) => {
-      const text = normalize(`${errorMessage ?? ''}\n${rawBody ?? ''}`);
+      const text = normalize(`${errorMessage ?? ""}\n${rawBody ?? ""}`);
       const classified = classifySendGridError(statusCode, text);
       const structured = {
         category: classified.category,
@@ -743,14 +773,14 @@ export function registerDiagnosticsTools(
         structured,
         [
           `Category: ${classified.category}`,
-          `Status code: ${statusCode ?? 'unknown'}`,
-          '',
-          'Probable causes:',
+          `Status code: ${statusCode ?? "unknown"}`,
+          "",
+          "Probable causes:",
           ...classified.probableCauses.map((cause) => `- ${cause}`),
-          '',
-          'Recommended actions:',
+          "",
+          "Recommended actions:",
           ...classified.actions.map((action) => `- ${action}`),
-        ].join('\n'),
+        ].join("\n"),
         response_format,
       );
     },
@@ -758,19 +788,19 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'triage_delivery_issue',
+    "triage_delivery_issue",
     {
       description:
-        'Run targeted delivery triage for common incidents (202 accepted no inbox, processing, sender identity, DMARC/auth, template drops, deferrals, unsubscribe spikes).',
+        "Run targeted delivery triage for common incidents (202 accepted no inbox, processing, sender identity, DMARC/auth, template drops, deferrals, unsubscribe spikes).",
       inputSchema: z.object({
         scenario: z.enum([
-          'accepted_not_delivered',
-          'processing_stuck',
-          'invalid_template_drop',
-          'sender_identity_error',
-          'dmarc_or_auth_block',
-          'high_unsubscribes_or_spam',
-          'deferrals_or_throttling',
+          "accepted_not_delivered",
+          "processing_stuck",
+          "invalid_template_drop",
+          "sender_identity_error",
+          "dmarc_or_auth_block",
+          "high_unsubscribes_or_spam",
+          "deferrals_or_throttling",
         ]),
         recipientEmail: z.email().optional(),
         fromEmail: z.email().optional(),
@@ -780,12 +810,12 @@ export function registerDiagnosticsTools(
         activityLimit: z.number().int().min(1).max(1000).optional(),
         provider: z.string().optional(),
         sinceDate: DateSchema.optional().describe(
-          'YYYY-MM-DD for aggregate stats pull',
+          "YYYY-MM-DD for aggregate stats pull",
         ),
         partnerAccountId: z
           .string()
           .optional()
-          .describe('Optional /partners/accounts/{id}/state check'),
+          .describe("Optional /partners/accounts/{id}/state check"),
         ...ReadInputFields,
       }),
       outputSchema: TriageDeliveryOutputSchema,
@@ -810,7 +840,7 @@ export function registerDiagnosticsTools(
         try {
           const traced = await traceMessage(client, messageId);
           findings.push(
-            `Message activity for ${messageId}: ${summarizeActivityMessage(traced.message)}${traced.note ? `. ${traced.note}` : ''}`,
+            `Message activity for ${messageId}: ${summarizeActivityMessage(traced.message)}${traced.note ? `. ${traced.note}` : ""}`,
           );
         } catch (error) {
           findings.push(
@@ -827,7 +857,7 @@ export function registerDiagnosticsTools(
             activityLimit ?? 10,
           );
           findings.push(
-            `Email Activity search matched ${activity.messages.length} messages via ${activity.source} for query: ${activityQuery}${activity.note ? `. ${activity.note}` : ''}`,
+            `Email Activity search matched ${activity.messages.length} messages via ${activity.source} for query: ${activityQuery}${activity.note ? `. ${activity.note}` : ""}`,
           );
           const first = activity.messages[0];
           if (first) findings.push(summarizeActivityMessage(first));
@@ -844,9 +874,9 @@ export function registerDiagnosticsTools(
           const suppressedGroups = suppression.groupSuppressions
             .filter((group) => group.suppressed)
             .map((group) => `${group.id}:${group.name}`)
-            .join(', ');
+            .join(", ");
           findings.push(
-            `Suppression status for ${recipientEmail}: bounced=${suppression.bounced}, blocked=${suppression.blocked}, unsubscribed=${suppression.unsubscribed}, spamReported=${suppression.spamReported}, invalidEmail=${suppression.invalidEmail}, groupUnsubscribed=${suppression.groupUnsubscribed}${suppressedGroups ? ` groups=${suppressedGroups}` : ''}`,
+            `Suppression status for ${recipientEmail}: bounced=${suppression.bounced}, blocked=${suppression.blocked}, unsubscribed=${suppression.unsubscribed}, spamReported=${suppression.spamReported}, invalidEmail=${suppression.invalidEmail}, groupUnsubscribed=${suppression.groupUnsubscribed}${suppressedGroups ? ` groups=${suppressedGroups}` : ""}`,
           );
         } catch (error) {
           findings.push(`Suppression check failed.\n${formatToolError(error)}`);
@@ -888,7 +918,7 @@ export function registerDiagnosticsTools(
           const senderVerified = verifiedSenders.some(
             (sender) =>
               sender.verified === true &&
-              typeof sender.from_email === 'string' &&
+              typeof sender.from_email === "string" &&
               normalize(sender.from_email) === normalize(fromEmail),
           );
 
@@ -948,58 +978,58 @@ export function registerDiagnosticsTools(
       }
 
       switch (scenario) {
-        case 'accepted_not_delivered':
+        case "accepted_not_delivered":
           actions.push(
-            'Treat 202 as queue acceptance, not inbox delivery confirmation.',
-            'Check template validity/active version and render inputs.',
-            'Check account state/billing and suppressions for affected recipients.',
-            'Use Event Webhook or Activity Feed for final event outcome correlation.',
+            "Treat 202 as queue acceptance, not inbox delivery confirmation.",
+            "Check template validity/active version and render inputs.",
+            "Check account state/billing and suppressions for affected recipients.",
+            "Use Event Webhook or Activity Feed for final event outcome correlation.",
           );
           break;
-        case 'processing_stuck':
+        case "processing_stuck":
           actions.push(
-            'Check account billing/frozen state first.',
-            'Re-trigger sends from integration after account reactivation; old processing items may never complete.',
-            'Track delivery outcomes via webhook, not request-time status only.',
+            "Check account billing/frozen state first.",
+            "Re-trigger sends from integration after account reactivation; old processing items may never complete.",
+            "Track delivery outcomes via webhook, not request-time status only.",
           );
           break;
-        case 'invalid_template_drop':
+        case "invalid_template_drop":
           actions.push(
-            'Verify template ID exists and active version is set.',
-            'Ensure payload data keys match template handlebars expectations.',
-            'Re-send only after template activation/repair.',
+            "Verify template ID exists and active version is set.",
+            "Ensure payload data keys match template handlebars expectations.",
+            "Re-send only after template activation/repair.",
           );
           break;
-        case 'sender_identity_error':
+        case "sender_identity_error":
           actions.push(
-            'Use a From domain that is authenticated in SendGrid.',
-            'Do not rely on free mailbox From domains for API traffic.',
-            'Keep Reply-To for user-facing mailbox while From stays authenticated.',
+            "Use a From domain that is authenticated in SendGrid.",
+            "Do not rely on free mailbox From domains for API traffic.",
+            "Keep Reply-To for user-facing mailbox while From stays authenticated.",
           );
           break;
-        case 'dmarc_or_auth_block':
+        case "dmarc_or_auth_block":
           actions.push(
-            'Align From domain with authenticated domain/SPF+DKIM configuration.',
-            'Avoid protected mailbox-provider From domains (gmail/yahoo/aol) in API sends.',
-            'Use dedicated sending domain/subdomain and verify DMARC alignment policy.',
+            "Align From domain with authenticated domain/SPF+DKIM configuration.",
+            "Avoid protected mailbox-provider From domains (gmail/yahoo/aol) in API sends.",
+            "Use dedicated sending domain/subdomain and verify DMARC alignment policy.",
           );
           break;
-        case 'high_unsubscribes_or_spam':
+        case "high_unsubscribes_or_spam":
           actions.push(
-            'Inspect event stream for non-human opens/clicks triggering accidental unsubscribes.',
-            'Use group unsubscribes/ASM to force deliberate unsubscribe flow.',
-            'Reduce sends to low-engagement users and apply sunsetting policy.',
+            "Inspect event stream for non-human opens/clicks triggering accidental unsubscribes.",
+            "Use group unsubscribes/ASM to force deliberate unsubscribe flow.",
+            "Reduce sends to low-engagement users and apply sunsetting policy.",
           );
           break;
-        case 'deferrals_or_throttling':
+        case "deferrals_or_throttling":
           actions.push(
-            'Throttle per provider domain and spread sends over time.',
-            'Use scheduled sends with batching instead of burst sends.',
-            'For Yahoo-related domains, use conservative hourly pacing and monitor deferrals.',
+            "Throttle per provider domain and spread sends over time.",
+            "Use scheduled sends with batching instead of burst sends.",
+            "For Yahoo-related domains, use conservative hourly pacing and monitor deferrals.",
           );
-          if (provider && normalize(provider).includes('yahoo')) {
+          if (provider && normalize(provider).includes("yahoo")) {
             actions.push(
-              'Yahoo-specific: keep hourly sends per IP low and avoid peak-time bursts.',
+              "Yahoo-specific: keep hourly sends per IP low and avoid peak-time bursts.",
             );
           }
           break;
@@ -1009,15 +1039,15 @@ export function registerDiagnosticsTools(
         { scenario, findings, actions },
         [
           `Scenario: ${scenario}`,
-          '',
-          'Findings:',
+          "",
+          "Findings:",
           ...(findings.length > 0
             ? findings.map((finding) => `- ${finding}`)
-            : ['- No runtime findings were gathered.']),
-          '',
-          'Recommended actions:',
+            : ["- No runtime findings were gathered."]),
+          "",
+          "Recommended actions:",
           ...actions.map((action) => `- ${action}`),
-        ].join('\n'),
+        ].join("\n"),
         response_format,
       );
     },
@@ -1025,10 +1055,10 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'analyze_engagement_anomalies',
+    "analyze_engagement_anomalies",
     {
       description:
-        'Analyze Event Webhook events for non-human engagement patterns, machine opens, and unique-open approximation.',
+        "Analyze Event Webhook events for non-human engagement patterns, machine opens, and unique-open approximation.",
       inputSchema: z.object({
         events: z
           .array(
@@ -1050,7 +1080,7 @@ export function registerDiagnosticsTools(
           .int()
           .optional()
           .describe(
-            'Delta window to mark suspicious immediate clicks (default 5s)',
+            "Delta window to mark suspicious immediate clicks (default 5s)",
           ),
         ...ReadInputFields,
       }),
@@ -1059,26 +1089,26 @@ export function registerDiagnosticsTools(
     async ({ events, nearDeliveryWindowSec, response_format }) => {
       const webhookEvents = events as EngagementEvent[];
       const clickEvents = webhookEvents.filter(
-        (event) => event.event === 'click',
+        (event) => event.event === "click",
       );
       const openEvents = webhookEvents.filter(
-        (event) => event.event === 'open',
+        (event) => event.event === "open",
       );
       const deliveredEvents = webhookEvents.filter(
-        (event) => event.event === 'delivered',
+        (event) => event.event === "delivered",
       );
 
       const machineOpens = openEvents.filter(
         (event) => event.sg_machine_open === true,
       ).length;
       const gmailPrefetchOpens = openEvents.filter((event) => {
-        const ua = normalize(event.useragent ?? '');
-        return ua.includes('googleimageproxy') || ua.includes('ggpht.com');
+        const ua = normalize(event.useragent ?? "");
+        return ua.includes("googleimageproxy") || ua.includes("ggpht.com");
       }).length;
 
       const openOrClickIps = webhookEvents
-        .filter((event) => event.event === 'open' || event.event === 'click')
-        .map((event) => event.ip ?? '')
+        .filter((event) => event.event === "open" || event.event === "click")
+        .map((event) => event.ip ?? "")
         .filter(Boolean);
       const topIp = findTopCount(openOrClickIps);
       const topIpShare =
@@ -1087,15 +1117,15 @@ export function registerDiagnosticsTools(
           : 0;
 
       const openOrClickUa = webhookEvents
-        .filter((event) => event.event === 'open' || event.event === 'click')
-        .map((event) => normalize(event.useragent ?? ''))
+        .filter((event) => event.event === "open" || event.event === "click")
+        .map((event) => normalize(event.useragent ?? ""))
         .filter(Boolean);
       const topUa = findTopCount(openOrClickUa);
 
       const deliveredAtByKey = new Map<string, number>();
       for (const event of deliveredEvents) {
-        const key = event.sg_message_id ?? event.email ?? '';
-        if (!key || typeof event.timestamp !== 'number') continue;
+        const key = event.sg_message_id ?? event.email ?? "";
+        if (!key || typeof event.timestamp !== "number") continue;
         const existing = deliveredAtByKey.get(key);
         if (existing === undefined || event.timestamp < existing) {
           deliveredAtByKey.set(key, event.timestamp);
@@ -1103,7 +1133,7 @@ export function registerDiagnosticsTools(
       }
 
       const suspiciousImmediateClicks = clickEvents.filter((event) => {
-        const key = event.sg_message_id ?? event.email ?? '';
+        const key = event.sg_message_id ?? event.email ?? "";
         const deliveredAt = deliveredAtByKey.get(key);
         if (
           !key ||
@@ -1152,9 +1182,9 @@ export function registerDiagnosticsTools(
       }
 
       const suggestions = [
-        'Exclude sg_machine_open=true from user-open KPIs.',
-        'De-duplicate opens by message ID for unique-open metrics.',
-        'Down-rank click/open bursts with same IP + same user-agent near delivery time.',
+        "Exclude sg_machine_open=true from user-open KPIs.",
+        "De-duplicate opens by message ID for unique-open metrics.",
+        "Down-rank click/open bursts with same IP + same user-agent near delivery time.",
       ];
 
       const structured = {
@@ -1172,21 +1202,21 @@ export function registerDiagnosticsTools(
       return jsonReadResult(
         structured,
         [
-          'Engagement analysis:',
+          "Engagement analysis:",
           `- Total events: ${webhookEvents.length}`,
           `- Opens: ${openEvents.length}`,
           `- Clicks: ${clickEvents.length}`,
           `- Delivered: ${deliveredEvents.length}`,
           `- Unique-open approximation (first non-machine open per message/email): ${uniqueOpenApproxByKey.size}`,
-          '',
-          'Anomaly findings:',
+          "",
+          "Anomaly findings:",
           ...(findings.length > 0
             ? findings.map((finding) => `- ${finding}`)
-            : ['- No strong anomaly pattern detected.']),
-          '',
-          'Suggested handling:',
+            : ["- No strong anomaly pattern detected."]),
+          "",
+          "Suggested handling:",
           ...suggestions.map((item) => `- ${item}`),
-        ].join('\n'),
+        ].join("\n"),
         response_format,
       );
     },
@@ -1194,10 +1224,10 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'list_asm_groups',
+    "list_asm_groups",
     {
       description:
-        'List ASM unsubscribe groups (GET /v3/asm/groups). Use the id as asm.groupId when sending. This is not a marketing contact list.',
+        "List ASM unsubscribe groups (GET /v3/asm/groups). Use the id as asm.groupId when sending. This is not a marketing contact list.",
       inputSchema: z.object({ ...ReadInputFields }),
       outputSchema: AsmGroupListOutputSchema,
     },
@@ -1206,13 +1236,13 @@ export function registerDiagnosticsTools(
       return jsonReadResult(
         { count: groups.length, groups },
         groups.length === 0
-          ? 'No ASM unsubscribe groups.'
+          ? "No ASM unsubscribe groups."
           : groups
               .map(
                 (group) =>
-                  `- ${group.id} ${group.name} default=${String(group.is_default ?? false)} unsubscribes=${group.unsubscribes ?? 'n/a'}`,
+                  `- ${group.id} ${group.name} default=${String(group.is_default ?? false)} unsubscribes=${group.unsubscribes ?? "n/a"}`,
               )
-              .join('\n'),
+              .join("\n"),
         response_format,
       );
     },
@@ -1220,10 +1250,10 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'create_asm_group',
+    "create_asm_group",
     {
       description:
-        'Create an ASM unsubscribe group (POST /v3/asm/groups) for transactional mail. Does not create a marketing list.',
+        "Create an ASM unsubscribe group (POST /v3/asm/groups) for transactional mail. Does not create a marketing list.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         name: z.string().min(1).max(100),
@@ -1247,18 +1277,18 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'list_suppressions',
+    "list_suppressions",
     {
       description:
-        'List SendGrid suppressions by type (bounces, blocks, unsubscribes, spam reports, invalid emails, global unsubscribes).',
+        "List SendGrid suppressions by type (bounces, blocks, unsubscribes, spam reports, invalid emails, global unsubscribes).",
       inputSchema: z.object({
         type: z.enum([
-          'bounces',
-          'blocks',
-          'unsubscribes',
-          'spam_reports',
-          'invalid_emails',
-          'global_unsubscribes',
+          "bounces",
+          "blocks",
+          "unsubscribes",
+          "spam_reports",
+          "invalid_emails",
+          "global_unsubscribes",
         ]),
         limit: z.number().int().min(1).max(500).optional(),
         offset: z.number().int().min(0).optional(),
@@ -1269,7 +1299,15 @@ export function registerDiagnosticsTools(
       }),
       outputSchema: ListSuppressionsOutputSchema,
     },
-    async ({ type, limit, offset, startTime, endTime, email, response_format }) => {
+    async ({
+      type,
+      limit,
+      offset,
+      startTime,
+      endTime,
+      email,
+      response_format,
+    }) => {
       const pageLimit = limit ?? 50;
       const pageOffset = offset ?? 0;
       const entries = await client.listSuppressions(type, {
@@ -1281,7 +1319,7 @@ export function registerDiagnosticsTools(
       });
 
       const rows = entries.map((entry) => {
-        return `- email=${entry.email} | created=${entry.created} | reason=${entry.reason ?? 'n/a'} | status=${entry.status ?? 'n/a'}`;
+        return `- email=${entry.email} | created=${entry.created} | reason=${entry.reason ?? "n/a"} | status=${entry.status ?? "n/a"}`;
       });
 
       const pagination = buildPaginationMeta({
@@ -1301,7 +1339,9 @@ export function registerDiagnosticsTools(
         },
         rows.length === 0
           ? `No entries in ${type}.`
-          : [`Type: ${type}`, `Entries: ${rows.length}`, '', ...rows].join('\n'),
+          : [`Type: ${type}`, `Entries: ${rows.length}`, "", ...rows].join(
+              "\n",
+            ),
         response_format,
       );
     },
@@ -1309,12 +1349,12 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'check_suppression',
+    "check_suppression",
     {
       description:
-        'Check bounce, block, global unsubscribe, spam report, invalid email, and ASM group suppressions (GET /v3/asm/suppressions/{email}) for one recipient.',
+        "Check bounce, block, global unsubscribe, spam report, invalid email, and ASM group suppressions (GET /v3/asm/suppressions/{email}) for one recipient.",
       inputSchema: z.object({
-        email: z.email().describe('Email address to check'),
+        email: z.email().describe("Email address to check"),
         ...ReadInputFields,
       }),
       outputSchema: z.object({
@@ -1333,16 +1373,16 @@ export function registerDiagnosticsTools(
       const result = await client.checkSuppression(email);
 
       const flags = [
-        result.bounced && 'BOUNCED',
-        result.blocked && 'BLOCKED',
-        result.unsubscribed && 'GLOBAL UNSUBSCRIBE',
-        result.spamReported && 'SPAM REPORTED',
-        result.invalidEmail && 'INVALID EMAIL',
-        result.groupUnsubscribed && 'GROUP UNSUBSCRIBE',
+        result.bounced && "BOUNCED",
+        result.blocked && "BLOCKED",
+        result.unsubscribed && "GLOBAL UNSUBSCRIBE",
+        result.spamReported && "SPAM REPORTED",
+        result.invalidEmail && "INVALID EMAIL",
+        result.groupUnsubscribed && "GROUP UNSUBSCRIBE",
       ].filter(Boolean);
 
       const status =
-        flags.length === 0 ? 'Clean - not suppressed' : flags.join(' | ');
+        flags.length === 0 ? "Clean - not suppressed" : flags.join(" | ");
 
       const lines = [`Email: ${email}`, `Status: ${status}`, ``];
 
@@ -1361,7 +1401,7 @@ export function registerDiagnosticsTools(
       );
       if (suppressedGroups.length > 0) {
         lines.push(
-          `ASM groups: ${suppressedGroups.map((group) => `${group.id} ${group.name}`).join(', ')}`,
+          `ASM groups: ${suppressedGroups.map((group) => `${group.id} ${group.name}`).join(", ")}`,
         );
       }
 
@@ -1383,7 +1423,7 @@ export function registerDiagnosticsTools(
             ? { groupLookupError: result.groupLookupError }
             : {}),
         },
-        lines.join('\n'),
+        lines.join("\n"),
         response_format,
       );
     },
@@ -1391,22 +1431,26 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'get_email_stats',
+    "get_email_stats",
     {
       description:
-        'Get email statistics. dimension=global is the account daily rollup. category requires categories. mailbox_provider, geo, browser, device, and client are the other SendGrid stats cuts. Browser, device, and client stats retain about 7 days.',
+        "Get email statistics. dimension=global is the account daily rollup. category requires categories. mailbox_provider, geo, browser, device, and client are the other SendGrid stats cuts. Browser, device, and client stats retain about 7 days.",
       inputSchema: z.object({
-        startDate: DateSchema.describe('Start date YYYY-MM-DD'),
+        startDate: DateSchema.describe("Start date YYYY-MM-DD"),
         endDate: DateSchema.optional().describe(
-          'End date YYYY-MM-DD (defaults to today)',
+          "End date YYYY-MM-DD (defaults to today)",
         ),
         dimension: StatsDimensionSchema.optional().describe(
-          'Default global. category requires categories. browser, device, and client only retain about 7 days.',
+          "Default global. category requires categories. browser, device, and client only retain about 7 days.",
         ),
-        aggregatedBy: z.enum(['day', 'week', 'month']).optional(),
+        aggregatedBy: z.enum(["day", "week", "month"]).optional(),
         categories: z.array(z.string().min(1)).max(25).optional(),
         mailboxProviders: z.array(z.string().min(1)).max(10).optional(),
-        country: z.string().length(2).optional().describe('ISO country code for dimension=geo'),
+        country: z
+          .string()
+          .length(2)
+          .optional()
+          .describe("ISO country code for dimension=geo"),
         browsers: z.array(z.string().min(1)).max(10).optional(),
         limit: z.number().int().min(1).max(100).optional(),
         ...ReadInputFields,
@@ -1425,7 +1469,7 @@ export function registerDiagnosticsTools(
       limit,
       response_format,
     }) => {
-      const selected = dimension ?? 'global';
+      const selected = dimension ?? "global";
       const payload = await client.getStats({
         startDate,
         endDate,
@@ -1439,27 +1483,27 @@ export function registerDiagnosticsTools(
       });
       const { totals, lines } = collectStatTotals(payload);
       const note = SHORT_STATS_WINDOW.has(selected)
-        ? 'Browser, device, and client statistics retain about 7 days.'
+        ? "Browser, device, and client statistics retain about 7 days."
         : undefined;
-      const series = selected === 'global' ? undefined : asStatsSeries(payload);
+      const series = selected === "global" ? undefined : asStatsSeries(payload);
 
       return jsonReadResult(
         {
           startDate,
           endDate: endDate ?? null,
           dimension: selected,
-          aggregatedBy: aggregatedBy ?? 'day',
+          aggregatedBy: aggregatedBy ?? "day",
           totals,
           ...(note ? { note } : {}),
           ...(series ? { series } : {}),
         },
         [
-          `Stats (${selected}): ${startDate} → ${endDate ?? 'today'}`,
+          `Stats (${selected}): ${startDate} → ${endDate ?? "today"}`,
           ...(note ? [note] : []),
           `Total: ${totals.requests} requests, ${totals.delivered} delivered, ${totals.bounces} bounces, ${totals.opens} opens`,
-          '',
-          ...(lines.length > 0 ? lines : ['No stats for the given range.']),
-        ].join('\n'),
+          "",
+          ...(lines.length > 0 ? lines : ["No stats for the given range."]),
+        ].join("\n"),
         response_format,
       );
     },
@@ -1467,12 +1511,18 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'list_categories',
+    "list_categories",
     {
       description:
-        'List category names (GET /v3/categories) so get_email_stats dimension=category can be given a real categories array.',
+        "List category names (GET /v3/categories) so get_email_stats dimension=category can be given a real categories array.",
       inputSchema: z.object({
-        category: z.string().min(1).optional().describe('Filter by category name prefix or exact name, per SendGrid'),
+        category: z
+          .string()
+          .min(1)
+          .optional()
+          .describe(
+            "Filter by category name prefix or exact name, per SendGrid",
+          ),
         ...ListPagingInputFields,
       }),
       outputSchema: CategoryListOutputSchema,
@@ -1486,8 +1536,8 @@ export function registerDiagnosticsTools(
       return jsonReadResult(
         { count: categories.length, categories },
         categories.length === 0
-          ? 'No categories.'
-          : categories.map((name) => `- ${name}`).join('\n'),
+          ? "No categories."
+          : categories.map((name) => `- ${name}`).join("\n"),
         response_format,
       );
     },
@@ -1495,10 +1545,10 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'search_email_logs',
+    "search_email_logs",
     {
       description:
-        'Search Email Logs (POST /v3/logs). Use when Email Activity is unavailable, especially for EU regional subusers. Query fields: sg_message_id =, subject =, to_email =, status IN, reason =, categories IN, sg_message_id_created_at comparisons. Combine with AND. No nesting. Parent accounts pass exactly one subuser.',
+        "Search Email Logs (POST /v3/logs). Use when Email Activity is unavailable, especially for EU regional subusers. Query fields: sg_message_id =, subject =, to_email =, status IN, reason =, categories IN, sg_message_id_created_at comparisons. Combine with AND. No nesting. Parent accounts pass exactly one subuser.",
       inputSchema: z.object({
         query: z.string().min(1).optional(),
         limit: z.number().int().min(1).max(1000).optional(),
@@ -1513,13 +1563,13 @@ export function registerDiagnosticsTools(
       return jsonReadResult(
         { count: messages.length, messages },
         messages.length === 0
-          ? 'No Email Logs rows matched.'
+          ? "No Email Logs rows matched."
           : messages
               .map(
                 (message) =>
-                  `- sg_message_id=${message.sg_message_id ?? 'n/a'} status=${message.status ?? 'n/a'} to=${message.to_email ?? 'n/a'} reason=${message.reason ?? 'n/a'}`,
+                  `- sg_message_id=${message.sg_message_id ?? "n/a"} status=${message.status ?? "n/a"} to=${message.to_email ?? "n/a"} reason=${message.reason ?? "n/a"}`,
               )
-              .join('\n'),
+              .join("\n"),
         response_format,
       );
     },
@@ -1527,35 +1577,35 @@ export function registerDiagnosticsTools(
 
   registerSendgridTool(
     server,
-    'delete_suppression',
+    "delete_suppression",
     {
       description:
-        'Remove one recipient from a suppression list: bounce, block, spam_report, invalid_email, global unsubscribe, or one ASM group. Does not delete the group itself.',
+        "Remove one recipient from a suppression list: bounce, block, spam_report, invalid_email, global unsubscribe, or one ASM group. Does not delete the group itself.",
       inputSchema: z
         .object({
           confirmToken: ConfirmTokenSchema,
           email: z.email(),
           type: z.enum([
-            'bounce',
-            'block',
-            'spam_report',
-            'invalid_email',
-            'global',
-            'group',
+            "bounce",
+            "block",
+            "spam_report",
+            "invalid_email",
+            "global",
+            "group",
           ]),
           groupId: z
             .number()
             .int()
             .positive()
             .optional()
-            .describe('Required when type is group'),
+            .describe("Required when type is group"),
         })
         .superRefine((value, ctx) => {
-          if (value.type === 'group' && value.groupId === undefined) {
+          if (value.type === "group" && value.groupId === undefined) {
             ctx.addIssue({
-              code: 'custom',
-              message: 'groupId is required when type is group',
-              path: ['groupId'],
+              code: "custom",
+              message: "groupId is required when type is group",
+              path: ["groupId"],
             });
           }
         }),
@@ -1570,7 +1620,7 @@ export function registerDiagnosticsTools(
           email,
           groupId: groupId ?? null,
         },
-        `Deleted ${type} suppression for ${email}${groupId !== undefined ? ` in group ${groupId}` : ''}.`,
+        `Deleted ${type} suppression for ${email}${groupId !== undefined ? ` in group ${groupId}` : ""}.`,
       );
     },
   );

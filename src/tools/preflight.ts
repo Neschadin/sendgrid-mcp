@@ -1,23 +1,23 @@
-import type { McpServer } from '@modelcontextprotocol/server';
-import { z } from 'zod';
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
 import {
   isSendGridApiError,
   type SendGridClient,
   type SendGridMailSendPayload,
-} from '../client';
-import { registerSendgridTool } from './tool_utils';
+} from "../client";
+import { registerSendgridTool } from "./tool_utils";
 import {
   PreflightOutputSchema,
   SendWithPreflightOutputSchema,
-} from './output_schemas';
+} from "./output_schemas";
 
 const PROVIDER_FREE_FROM_DOMAINS = new Set([
-  'gmail.com',
-  'yahoo.com',
-  'aol.com',
-  'outlook.com',
-  'hotmail.com',
-  'icloud.com',
+  "gmail.com",
+  "yahoo.com",
+  "aol.com",
+  "outlook.com",
+  "hotmail.com",
+  "icloud.com",
 ]);
 const MAX_PERSONALIZATIONS = 1000;
 const MAX_CATEGORIES = 10;
@@ -32,7 +32,7 @@ const AttachmentSchema = z.object({
   content: z.string().min(1),
   filename: z.string().min(1),
   type: z.string().optional(),
-  disposition: z.enum(['attachment', 'inline']).optional(),
+  disposition: z.enum(["attachment", "inline"]).optional(),
   contentId: z.string().optional(),
 });
 
@@ -78,7 +78,7 @@ export const SendRequestSchema = z.object({
 
 export type SendRequestInput = z.infer<typeof SendRequestSchema>;
 
-type PreflightSeverity = 'blocker' | 'warning' | 'info';
+type PreflightSeverity = "blocker" | "warning" | "info";
 
 interface PreflightIssue {
   severity: PreflightSeverity;
@@ -103,11 +103,11 @@ function normalizeEmail(email: string): string {
 }
 
 function extractDomain(email: string): string {
-  return normalizeEmail(email).split('@')[1] ?? '';
+  return normalizeEmail(email).split("@")[1] ?? "";
 }
 
 function isValidBase64(value: string): boolean {
-  const normalized = value.replace(/\s+/g, '');
+  const normalized = value.replace(/\s+/g, "");
   if (normalized.length === 0 || normalized.length % 4 !== 0) return false;
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(normalized)) return false;
 
@@ -116,9 +116,9 @@ function isValidBase64(value: string): boolean {
       char.charCodeAt(0),
     );
     if (decoded.length === 0) return false;
-    let binary = '';
+    let binary = "";
     for (const byte of decoded) binary += String.fromCharCode(byte);
-    return btoa(binary).replace(/=+$/u, '') === normalized.replace(/=+$/u, '');
+    return btoa(binary).replace(/=+$/u, "") === normalized.replace(/=+$/u, "");
   } catch {
     return false;
   }
@@ -136,7 +136,7 @@ function hasAnySubject(
   if (templateSubject?.trim()) return true;
 
   return request.personalizations.every(
-    (p) => typeof p.subject === 'string' && p.subject.trim().length > 0,
+    (p) => typeof p.subject === "string" && p.subject.trim().length > 0,
   );
 }
 
@@ -194,11 +194,11 @@ export function toMailSendPayload(
 
 function formatReport(report: PreflightReport): string {
   const lines = [
-    `Preflight result: ${report.ok ? 'PASS' : 'FAIL'}`,
+    `Preflight result: ${report.ok ? "PASS" : "FAIL"}`,
     `Blockers: ${report.blockers.length}`,
     `Warnings: ${report.warnings.length}`,
     `Info: ${report.info.length}`,
-    '',
+    "",
   ];
 
   for (const issue of report.blockers) {
@@ -216,10 +216,10 @@ function formatReport(report: PreflightReport): string {
     report.warnings.length === 0 &&
     report.info.length === 0
   ) {
-    lines.push('No issues detected.');
+    lines.push("No issues detected.");
   }
 
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 export async function runSendPreflight(
@@ -233,8 +233,8 @@ export async function runSendPreflight(
   if (request.personalizations.length > MAX_PERSONALIZATIONS) {
     pushIssue(
       issues,
-      'blocker',
-      'TOO_MANY_PERSONALIZATIONS',
+      "blocker",
+      "TOO_MANY_PERSONALIZATIONS",
       `SendGrid allows at most ${MAX_PERSONALIZATIONS} personalizations per /mail/send request.`,
     );
   }
@@ -242,8 +242,8 @@ export async function runSendPreflight(
   if ((request.categories?.length ?? 0) > MAX_CATEGORIES) {
     pushIssue(
       issues,
-      'blocker',
-      'TOO_MANY_CATEGORIES',
+      "blocker",
+      "TOO_MANY_CATEGORIES",
       `SendGrid allows at most ${MAX_CATEGORIES} categories per /mail/send request.`,
     );
   }
@@ -251,36 +251,36 @@ export async function runSendPreflight(
   const sendAtValues = [
     request.sendAt,
     ...request.personalizations.map((p) => p.sendAt),
-  ].filter((value): value is number => typeof value === 'number');
+  ].filter((value): value is number => typeof value === "number");
   for (const sendAt of sendAtValues) {
     if (sendAt <= now) {
       pushIssue(
         issues,
-        'blocker',
-        'SEND_AT_NOT_IN_FUTURE',
+        "blocker",
+        "SEND_AT_NOT_IN_FUTURE",
         `send_at must be in the future. Received ${sendAt}, current timestamp is ${now}.`,
       );
     } else if (sendAt > now + MAX_SEND_AT_SECONDS_AHEAD) {
       pushIssue(
         issues,
-        'blocker',
-        'SEND_AT_TOO_FAR_AHEAD',
-        'SendGrid scheduled sends must be within 72 hours of submission.',
+        "blocker",
+        "SEND_AT_TOO_FAR_AHEAD",
+        "SendGrid scheduled sends must be within 72 hours of submission.",
       );
     }
   }
 
-  const bypassListManagement = request.mailSettings?.['bypass_list_management'];
+  const bypassListManagement = request.mailSettings?.["bypass_list_management"];
   if (
-    typeof bypassListManagement === 'object' &&
+    typeof bypassListManagement === "object" &&
     bypassListManagement !== null &&
-    (bypassListManagement as Record<string, unknown>)['enable'] === true
+    (bypassListManagement as Record<string, unknown>)["enable"] === true
   ) {
     pushIssue(
       issues,
-      'warning',
-      'BYPASS_LIST_MANAGEMENT_ENABLED',
-      'mail_settings.bypass_list_management.enable=true can bypass unsubscribe/suppression safeguards.',
+      "warning",
+      "BYPASS_LIST_MANAGEMENT_ENABLED",
+      "mail_settings.bypass_list_management.enable=true can bypass unsubscribe/suppression safeguards.",
     );
   }
 
@@ -297,8 +297,8 @@ export async function runSendPreflight(
       if (seen.has(email)) {
         pushIssue(
           issues,
-          'blocker',
-          'DUPLICATE_RECIPIENT',
+          "blocker",
+          "DUPLICATE_RECIPIENT",
           `personalizations[${index}] contains duplicate recipient in to/cc/bcc: ${email}`,
         );
       }
@@ -310,26 +310,26 @@ export async function runSendPreflight(
     if (!hasAnyPlainOrHtmlContent(request)) {
       pushIssue(
         issues,
-        'blocker',
-        'MISSING_CONTENT',
-        'Non-template send must include non-empty content.',
+        "blocker",
+        "MISSING_CONTENT",
+        "Non-template send must include non-empty content.",
       );
     }
 
     if (!hasAnySubject(request)) {
       pushIssue(
         issues,
-        'blocker',
-        'MISSING_SUBJECT',
-        'Subject is required unless every personalization provides one.',
+        "blocker",
+        "MISSING_SUBJECT",
+        "Subject is required unless every personalization provides one.",
       );
     }
   } else if (request.content && request.content.length > 0) {
     pushIssue(
       issues,
-      'warning',
-      'CONTENT_IGNORED_WITH_TEMPLATE',
-      'content is usually ignored when templateId is provided.',
+      "warning",
+      "CONTENT_IGNORED_WITH_TEMPLATE",
+      "content is usually ignored when templateId is provided.",
     );
   }
 
@@ -337,8 +337,8 @@ export async function runSendPreflight(
     if (!isValidBase64(attachment.content)) {
       pushIssue(
         issues,
-        'blocker',
-        'ATTACHMENT_NOT_BASE64',
+        "blocker",
+        "ATTACHMENT_NOT_BASE64",
         `Attachment "${attachment.filename}" is not valid base64.`,
       );
     }
@@ -346,8 +346,8 @@ export async function runSendPreflight(
     if (/\.(exe|js|vbs|cmd|bat|scr|jar)$/iu.test(attachment.filename)) {
       pushIssue(
         issues,
-        'warning',
-        'ATTACHMENT_HIGH_RISK_EXTENSION',
+        "warning",
+        "ATTACHMENT_HIGH_RISK_EXTENSION",
         `Attachment "${attachment.filename}" may be rejected by mailbox providers.`,
       );
     }
@@ -355,23 +355,23 @@ export async function runSendPreflight(
 
   const htmlBodies =
     request.content
-      ?.filter((item) => item.type.toLowerCase() === 'text/html')
+      ?.filter((item) => item.type.toLowerCase() === "text/html")
       .map((item) => item.value) ?? [];
   for (const html of htmlBodies) {
     if (/<v:roundrect\b/iu.test(html)) {
       pushIssue(
         issues,
-        'warning',
-        'VML_ROUNDRECT_TRACKING',
-        'VML roundrect links may break click tracking in Outlook Classic.',
+        "warning",
+        "VML_ROUNDRECT_TRACKING",
+        "VML roundrect links may break click tracking in Outlook Classic.",
       );
     }
     if (/<script\b[^>]*data-cf/iu.test(html)) {
       pushIssue(
         issues,
-        'warning',
-        'CLOUDFLARE_SCRIPT_TAG_DETECTED',
-        'Cloudflare bot-detection script tags may trigger Gmail attachment/security blocking.',
+        "warning",
+        "CLOUDFLARE_SCRIPT_TAG_DETECTED",
+        "Cloudflare bot-detection script tags may trigger Gmail attachment/security blocking.",
       );
     }
   }
@@ -386,31 +386,31 @@ export async function runSendPreflight(
       if (!activeVersion) {
         pushIssue(
           issues,
-          'blocker',
-          'TEMPLATE_HAS_NO_ACTIVE_VERSION',
+          "blocker",
+          "TEMPLATE_HAS_NO_ACTIVE_VERSION",
           `Template ${request.templateId} exists but has no active version.`,
         );
       } else if (!hasAnySubject(request, activeVersion.subject)) {
         pushIssue(
           issues,
-          'blocker',
-          'MISSING_SUBJECT_WITH_TEMPLATE',
-          'Template send has no subject in request and active template subject is empty.',
+          "blocker",
+          "MISSING_SUBJECT_WITH_TEMPLATE",
+          "Template send has no subject in request and active template subject is empty.",
         );
       }
     } catch (error) {
       if (isSendGridApiError(error) && error.status === 404) {
         pushIssue(
           issues,
-          'blocker',
-          'INVALID_TEMPLATE_ID',
+          "blocker",
+          "INVALID_TEMPLATE_ID",
           `Template ${request.templateId} was not found.`,
         );
       } else {
         pushIssue(
           issues,
-          'blocker',
-          'TEMPLATE_LOOKUP_FAILED',
+          "blocker",
+          "TEMPLATE_LOOKUP_FAILED",
           `Could not validate template ${request.templateId}: ${String(error)}`,
         );
       }
@@ -427,16 +427,16 @@ export async function runSendPreflight(
       dmarcWarned = true;
       pushIssue(
         issues,
-        'warning',
-        'DMARC_HARD_FAIL',
+        "warning",
+        "DMARC_HARD_FAIL",
         `From domain "${senderDomain}" is on SendGrid's DMARC hard-fail warn list (GET /v3/verified_senders/domains).`,
       );
     } else if (listed(warnList.softFailures)) {
       dmarcWarned = true;
       pushIssue(
         issues,
-        'warning',
-        'DMARC_SOFT_FAIL',
+        "warning",
+        "DMARC_SOFT_FAIL",
         `From domain "${senderDomain}" is on SendGrid's DMARC soft-fail warn list (GET /v3/verified_senders/domains).`,
       );
     }
@@ -446,8 +446,8 @@ export async function runSendPreflight(
   if (!dmarcWarned && PROVIDER_FREE_FROM_DOMAINS.has(senderDomain)) {
     pushIssue(
       issues,
-      'warning',
-      'FREE_MAILBOX_FROM_DOMAIN',
+      "warning",
+      "FREE_MAILBOX_FROM_DOMAIN",
       `From domain "${senderDomain}" is often DMARC-sensitive for API sends. The SendGrid domain warn list could not be loaded.`,
     );
   }
@@ -481,22 +481,22 @@ export async function runSendPreflight(
       const senderVerified = senders.some(
         (sender) =>
           sender.verified === true &&
-          typeof sender.from_email === 'string' &&
+          typeof sender.from_email === "string" &&
           normalizeEmail(sender.from_email) === senderEmail,
       );
 
       if (!domainAuthenticated && !senderVerified) {
         pushIssue(
           issues,
-          'blocker',
-          'UNVERIFIED_SENDER_IDENTITY',
+          "blocker",
+          "UNVERIFIED_SENDER_IDENTITY",
           `From address ${request.from.email} is not matched by authenticated domains or verified senders.`,
         );
       } else if (!domainAuthenticated && senderVerified) {
         pushIssue(
           issues,
-          'warning',
-          'SINGLE_SENDER_ONLY',
+          "warning",
+          "SINGLE_SENDER_ONLY",
           `Sender ${request.from.email} is verified, but no authenticated domain match was found.`,
         );
       }
@@ -504,16 +504,16 @@ export async function runSendPreflight(
       if (links.length === 0) {
         pushIssue(
           issues,
-          'warning',
-          'NO_LINK_BRANDING',
-          'No link branding found; tracked links may use sendgrid.net.',
+          "warning",
+          "NO_LINK_BRANDING",
+          "No link branding found; tracked links may use sendgrid.net.",
         );
       } else if (!links.some((link) => link.default === true)) {
         pushIssue(
           issues,
-          'warning',
-          'NO_DEFAULT_LINK_BRANDING',
-          'No default link branding is configured.',
+          "warning",
+          "NO_DEFAULT_LINK_BRANDING",
+          "No default link branding is configured.",
         );
       } else if (
         !links.some((link) => {
@@ -524,8 +524,8 @@ export async function runSendPreflight(
       ) {
         pushIssue(
           issues,
-          'warning',
-          'LINK_BRANDING_DOMAIN_MISMATCH',
+          "warning",
+          "LINK_BRANDING_DOMAIN_MISMATCH",
           `From domain ${senderDomain} is not aligned with current branded-link domains.`,
         );
       }
@@ -535,40 +535,40 @@ export async function runSendPreflight(
         if (suppression.bounced) {
           pushIssue(
             issues,
-            'blocker',
-            'RECIPIENT_BOUNCED',
+            "blocker",
+            "RECIPIENT_BOUNCED",
             `Recipient ${recipient} is on the bounce suppression list.`,
           );
         }
         if (suppression.blocked) {
           pushIssue(
             issues,
-            'blocker',
-            'RECIPIENT_BLOCKED',
+            "blocker",
+            "RECIPIENT_BLOCKED",
             `Recipient ${recipient} is on the block suppression list.`,
           );
         }
         if (suppression.invalidEmail) {
           pushIssue(
             issues,
-            'blocker',
-            'RECIPIENT_INVALID_EMAIL',
+            "blocker",
+            "RECIPIENT_INVALID_EMAIL",
             `Recipient ${recipient} is on the invalid email suppression list.`,
           );
         }
         if (suppression.unsubscribed) {
           pushIssue(
             issues,
-            'warning',
-            'RECIPIENT_GLOBAL_UNSUBSCRIBE',
+            "warning",
+            "RECIPIENT_GLOBAL_UNSUBSCRIBE",
             `Recipient ${recipient} is globally unsubscribed.`,
           );
         }
         if (suppression.spamReported) {
           pushIssue(
             issues,
-            'warning',
-            'RECIPIENT_SPAM_REPORTED',
+            "warning",
+            "RECIPIENT_SPAM_REPORTED",
             `Recipient ${recipient} has a spam-report suppression.`,
           );
         }
@@ -582,23 +582,23 @@ export async function runSendPreflight(
         if (matchedGroup) {
           pushIssue(
             issues,
-            'blocker',
-            'RECIPIENT_GROUP_UNSUBSCRIBE',
+            "blocker",
+            "RECIPIENT_GROUP_UNSUBSCRIBE",
             `Recipient ${recipient} is unsubscribed from ASM group ${matchedGroup.id} (${matchedGroup.name}), which this send uses.`,
           );
         } else if (suppressedGroups.length > 0) {
           pushIssue(
             issues,
-            'warning',
-            'RECIPIENT_GROUP_UNSUBSCRIBE',
-            `Recipient ${recipient} is unsubscribed from ASM groups ${suppressedGroups.map((group) => `${group.id}:${group.name}`).join(', ')}. This send does not target those groups.`,
+            "warning",
+            "RECIPIENT_GROUP_UNSUBSCRIBE",
+            `Recipient ${recipient} is unsubscribed from ASM groups ${suppressedGroups.map((group) => `${group.id}:${group.name}`).join(", ")}. This send does not target those groups.`,
           );
         }
         if (suppression.groupLookupError) {
           pushIssue(
             issues,
-            'warning',
-            'GROUP_SUPPRESSION_LOOKUP_FAILED',
+            "warning",
+            "GROUP_SUPPRESSION_LOOKUP_FAILED",
             `ASM group suppression lookup failed for ${recipient}: ${suppression.groupLookupError}`,
           );
         }
@@ -606,8 +606,8 @@ export async function runSendPreflight(
     } catch (error) {
       pushIssue(
         issues,
-        'warning',
-        'SENDER_CHECK_FAILED',
+        "warning",
+        "SENDER_CHECK_FAILED",
         `Sender identity checks could not be completed: ${String(error)}`,
       );
     }
@@ -618,27 +618,27 @@ export async function runSendPreflight(
       const state = await client.getPartnerAccountState(
         options.partnerAccountId,
       );
-      if (state.state !== 'activated') {
+      if (state.state !== "activated") {
         pushIssue(
           issues,
-          'blocker',
-          'ACCOUNT_NOT_ACTIVATED',
+          "blocker",
+          "ACCOUNT_NOT_ACTIVATED",
           `Partner account state is "${state.state}", expected "activated".`,
         );
       }
     } catch (error) {
       pushIssue(
         issues,
-        'warning',
-        'ACCOUNT_STATE_UNAVAILABLE',
+        "warning",
+        "ACCOUNT_STATE_UNAVAILABLE",
         `Could not retrieve partner account state: ${String(error)}`,
       );
     }
   }
 
-  const blockers = issues.filter((issue) => issue.severity === 'blocker');
-  const warnings = issues.filter((issue) => issue.severity === 'warning');
-  const info = issues.filter((issue) => issue.severity === 'info');
+  const blockers = issues.filter((issue) => issue.severity === "blocker");
+  const warnings = issues.filter((issue) => issue.severity === "warning");
+  const info = issues.filter((issue) => issue.severity === "info");
 
   return {
     ok: blockers.length === 0,
@@ -652,26 +652,25 @@ export function registerPreflightTools(
   server: McpServer,
   client: SendGridClient,
 ) {
-
   registerSendgridTool(
     server,
-    'validate_send_request',
+    "validate_send_request",
     {
       description:
-        'Run this before any send_* call. Validates /v3/mail/send payload shape, active dynamic template, sender identity (domain authentication or verified sender), link branding alignment, recipient suppressions, and scheduling limits (send_at must be in the future and within 72 hours per SendGrid Mail Send API). Returns blockers and warnings without sending mail.',
+        "Run this before any send_* call. Validates /v3/mail/send payload shape, active dynamic template, sender identity (domain authentication or verified sender), link branding alignment, recipient suppressions, and scheduling limits (send_at must be in the future and within 72 hours per SendGrid Mail Send API). Returns blockers and warnings without sending mail.",
       inputSchema: z.object({
         request: SendRequestSchema,
         partnerAccountId: z
           .string()
           .optional()
           .describe(
-            'Optional partner account ID for /partners/accounts/{id}/state check',
+            "Optional partner account ID for /partners/accounts/{id}/state check",
           ),
         checkSenderIdentity: z
           .boolean()
           .optional()
           .describe(
-            'Enable sender/domain/link-branding checks (default: true)',
+            "Enable sender/domain/link-branding checks (default: true)",
           ),
       }),
       outputSchema: PreflightOutputSchema,
@@ -684,17 +683,17 @@ export function registerPreflightTools(
 
       return {
         structuredContent: report,
-        content: [{ type: 'text', text: formatReport(report) }],
+        content: [{ type: "text", text: formatReport(report) }],
       };
     },
   );
 
   registerSendgridTool(
     server,
-    'send_with_preflight',
+    "send_with_preflight",
     {
       description:
-        'Preferred production send path: runs validate_send_request checks first, then POST /v3/mail/send only when no blockers (and optionally no warnings with abortOnWarnings). Use validate_send_request alone for a dry-run review before calling send_email_advanced or send_template_email_advanced.',
+        "Preferred production send path: runs validate_send_request checks first, then POST /v3/mail/send only when no blockers (and optionally no warnings with abortOnWarnings). Use validate_send_request alone for a dry-run review before calling send_email_advanced or send_template_email_advanced.",
       inputSchema: z.object({
         request: SendRequestSchema,
         partnerAccountId: z.string().optional(),
@@ -702,7 +701,7 @@ export function registerPreflightTools(
         abortOnWarnings: z
           .boolean()
           .optional()
-          .describe('If true, warnings also block sending (default: false)'),
+          .describe("If true, warnings also block sending (default: false)"),
       }),
       outputSchema: SendWithPreflightOutputSchema,
     },
@@ -731,12 +730,12 @@ export function registerPreflightTools(
           },
           content: [
             {
-              type: 'text',
+              type: "text",
               text: [
-                'Send skipped due to preflight findings.',
-                '',
+                "Send skipped due to preflight findings.",
+                "",
                 formatReport(report),
-              ].join('\n'),
+              ].join("\n"),
             },
           ],
         };
@@ -753,14 +752,14 @@ export function registerPreflightTools(
         },
         content: [
           {
-            type: 'text',
+            type: "text",
             text: [
-              'Email accepted by SendGrid.',
+              "Email accepted by SendGrid.",
               `Status code: ${sendResult.statusCode}`,
-              `Message ID: ${sendResult.messageId || '(not returned)'}`,
-              '',
+              `Message ID: ${sendResult.messageId || "(not returned)"}`,
+              "",
               formatReport(report),
-            ].join('\n'),
+            ].join("\n"),
           },
         ],
       };

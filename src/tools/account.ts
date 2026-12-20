@@ -1,6 +1,6 @@
-import type { McpServer } from '@modelcontextprotocol/server';
-import { z } from 'zod';
-import type { SendGridClient } from '../client';
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import type { SendGridClient } from "../client";
 import {
   AlertsListOutputSchema,
   AuthenticatedDomainSchema,
@@ -18,25 +18,27 @@ import {
   UserProfileOutputSchema,
   VerifiedSenderSchema,
   VerifiedSendersListOutputSchema,
-} from './output_schemas';
+} from "./output_schemas";
 import {
   ListPagingInputFields,
   ReadInputFields,
   registerSendgridTool,
-} from './tool_utils';
+} from "./tool_utils";
 
 const ConfirmTokenSchema = z
-  .literal('CONFIRM')
-  .describe('Safety token required for mutating SendGrid account settings');
+  .literal("CONFIRM")
+  .describe("Safety token required for mutating SendGrid account settings");
 
-export function registerAccountTools(server: McpServer, client: SendGridClient) {
-
+export function registerAccountTools(
+  server: McpServer,
+  client: SendGridClient,
+) {
   registerSendgridTool(
     server,
-    'get_account_info',
+    "get_account_info",
     {
       description:
-        'Read SendGrid account overview (account type, reputation, and related metadata).',
+        "Read SendGrid account overview (account type, reputation, and related metadata).",
       inputSchema: z.object({ ...ReadInputFields }),
       outputSchema: UserAccountOutputSchema,
     },
@@ -48,9 +50,10 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'get_user_profile',
+    "get_user_profile",
     {
-      description: 'Read SendGrid user profile (company, address, contact fields).',
+      description:
+        "Read SendGrid user profile (company, address, contact fields).",
       inputSchema: z.object({ ...ReadInputFields }),
       outputSchema: UserProfileOutputSchema,
     },
@@ -62,9 +65,9 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'get_user_credits',
+    "get_user_credits",
     {
-      description: 'Read SendGrid account email credits/quota overview.',
+      description: "Read SendGrid account email credits/quota overview.",
       inputSchema: z.object({ ...ReadInputFields }),
       outputSchema: UserCreditsOutputSchema,
     },
@@ -76,10 +79,10 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'get_scopes',
+    "get_scopes",
     {
       description:
-        'List OAuth scopes granted to the current SendGrid API key (GET /v3/scopes). Use this after a 403 to see what the key can actually call.',
+        "List OAuth scopes granted to the current SendGrid API key (GET /v3/scopes). Use this after a 403 to see what the key can actually call.",
       inputSchema: z.object({ ...ReadInputFields }),
       outputSchema: ScopesOutputSchema,
     },
@@ -89,10 +92,11 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
       return jsonReadResult(
         { count: scopes.length, scopes },
         scopes.length === 0
-          ? 'This API key has no scopes.'
-          : [`Scopes (${scopes.length}):`, ...scopes.map((scope) => `- ${scope}`)].join(
-              '\n',
-            ),
+          ? "This API key has no scopes."
+          : [
+              `Scopes (${scopes.length}):`,
+              ...scopes.map((scope) => `- ${scope}`),
+            ].join("\n"),
         response_format,
       );
     },
@@ -100,7 +104,7 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'list_subusers',
+    "list_subusers",
     {
       description:
         'List SendGrid subusers for the parent API key (GET /v3/subusers). Use a returned username as onBehalfOf on later calls, or as SENDGRID_ON_BEHALF_OF. Pass onBehalfOf="parent" when that env var is already set and this list must run as the parent.',
@@ -109,17 +113,24 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
           .string()
           .min(1)
           .optional()
-          .describe('Filter to one subuser username'),
-        region: z.enum(['all', 'global', 'eu']).optional(),
+          .describe("Filter to one subuser username"),
+        region: z.enum(["all", "global", "eu"]).optional(),
         includeRegion: z
           .boolean()
           .optional()
-          .describe('Include each subuser region. Default true.'),
+          .describe("Include each subuser region. Default true."),
         ...ListPagingInputFields,
       }),
       outputSchema: SubuserListOutputSchema,
     },
-    async ({ username, region, includeRegion, limit, offset, response_format }) => {
+    async ({
+      username,
+      region,
+      includeRegion,
+      limit,
+      offset,
+      response_format,
+    }) => {
       const pageLimit = limit ?? 50;
       const pageOffset = offset ?? 0;
       const subusers = await client.listSubusers({
@@ -138,13 +149,13 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
           subusers,
         },
         subusers.length === 0
-          ? 'No subusers matched.'
+          ? "No subusers matched."
           : subusers
               .map(
                 (subuser) =>
-                  `- ${subuser.username} id=${subuser.id ?? 'n/a'} disabled=${String(subuser.disabled ?? false)} region=${subuser.region ?? 'n/a'} email=${subuser.email ?? 'n/a'}`,
+                  `- ${subuser.username} id=${subuser.id ?? "n/a"} disabled=${String(subuser.disabled ?? false)} region=${subuser.region ?? "n/a"} email=${subuser.email ?? "n/a"}`,
               )
-              .join('\n'),
+              .join("\n"),
         response_format,
       );
     },
@@ -152,9 +163,9 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'list_verified_senders',
+    "list_verified_senders",
     {
-      description: 'List verified sender identities configured in SendGrid.',
+      description: "List verified sender identities configured in SendGrid.",
       inputSchema: z.object({
         lastSeenID: z.number().int().optional(),
         id: z.number().int().optional(),
@@ -183,10 +194,13 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'get_verified_sender',
+    "get_verified_sender",
     {
-      description: 'Read one verified sender identity by ID.',
-      inputSchema: z.object({ id: z.number().int().positive(), ...ReadInputFields }),
+      description: "Read one verified sender identity by ID.",
+      inputSchema: z.object({
+        id: z.number().int().positive(),
+        ...ReadInputFields,
+      }),
       outputSchema: VerifiedSenderSchema,
     },
     async ({ id, response_format }) => {
@@ -197,10 +211,10 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'list_authenticated_domains',
+    "list_authenticated_domains",
     {
       description:
-        'List domain authentication (whitelabel domain) records and DNS validation state.',
+        "List domain authentication (whitelabel domain) records and DNS validation state.",
       inputSchema: z.object({ ...ListPagingInputFields }),
       outputSchema: AuthenticatedDomainsListOutputSchema,
     },
@@ -221,10 +235,13 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'get_authenticated_domain',
+    "get_authenticated_domain",
     {
-      description: 'Read one authenticated domain record by ID.',
-      inputSchema: z.object({ id: z.number().int().positive(), ...ReadInputFields }),
+      description: "Read one authenticated domain record by ID.",
+      inputSchema: z.object({
+        id: z.number().int().positive(),
+        ...ReadInputFields,
+      }),
       outputSchema: AuthenticatedDomainSchema,
     },
     async ({ id, response_format }) => {
@@ -235,9 +252,9 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'list_branded_links',
+    "list_branded_links",
     {
-      description: 'List link branding (click-tracking domain) records.',
+      description: "List link branding (click-tracking domain) records.",
       inputSchema: z.object({ ...ListPagingInputFields }),
       outputSchema: BrandedLinksListOutputSchema,
     },
@@ -258,10 +275,13 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'get_branded_link',
+    "get_branded_link",
     {
-      description: 'Read one branded link record by ID.',
-      inputSchema: z.object({ id: z.number().int().positive(), ...ReadInputFields }),
+      description: "Read one branded link record by ID.",
+      inputSchema: z.object({
+        id: z.number().int().positive(),
+        ...ReadInputFields,
+      }),
       outputSchema: BrandedLinkSchema,
     },
     async ({ id, response_format }) => {
@@ -272,10 +292,10 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'list_alerts',
+    "list_alerts",
     {
       description:
-        'List SendGrid account alerts (usage limits and stats notifications).',
+        "List SendGrid account alerts (usage limits and stats notifications).",
       inputSchema: z.object({ ...ListPagingInputFields }),
       outputSchema: AlertsListOutputSchema,
     },
@@ -296,10 +316,13 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'get_alert',
+    "get_alert",
     {
-      description: 'Read one SendGrid alert by ID.',
-      inputSchema: z.object({ id: z.number().int().positive(), ...ReadInputFields }),
+      description: "Read one SendGrid alert by ID.",
+      inputSchema: z.object({
+        id: z.number().int().positive(),
+        ...ReadInputFields,
+      }),
       outputSchema: SendGridAlertSchema,
     },
     async ({ id, response_format }) => {
@@ -310,10 +333,10 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'create_verified_sender',
+    "create_verified_sender",
     {
       description:
-        'Create a verified sender identity. SendGrid emails a verification link to from_email.',
+        "Create a verified sender identity. SendGrid emails a verification link to from_email.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         nickname: z.string().min(1).max(100),
@@ -356,16 +379,16 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
         zip,
       });
       return {
-        content: [{ type: 'text', text: jsonText(created) }],
+        content: [{ type: "text", text: jsonText(created) }],
       };
     },
   );
 
   registerSendgridTool(
     server,
-    'resend_verified_sender_verification',
+    "resend_verified_sender_verification",
     {
-      description: 'Resend verification email for a verified sender identity.',
+      description: "Resend verification email for a verified sender identity.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         id: z.number().int().positive(),
@@ -376,7 +399,7 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
       return {
         content: [
           {
-            type: 'text',
+            type: "text",
             text: `Verification email resent for verified sender ID ${id}.`,
           },
         ],
@@ -386,9 +409,9 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'delete_verified_sender',
+    "delete_verified_sender",
     {
-      description: 'Delete a verified sender identity by ID.',
+      description: "Delete a verified sender identity by ID.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         id: z.number().int().positive(),
@@ -397,19 +420,17 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     async ({ id }) => {
       await client.deleteVerifiedSender(id);
       return {
-        content: [
-          { type: 'text', text: `Verified sender ID ${id} deleted.` },
-        ],
+        content: [{ type: "text", text: `Verified sender ID ${id} deleted.` }],
       };
     },
   );
 
   registerSendgridTool(
     server,
-    'create_authenticated_domain',
+    "create_authenticated_domain",
     {
       description:
-        'Start domain authentication (whitelabel domain). Returns DNS records to configure.',
+        "Start domain authentication (whitelabel domain). Returns DNS records to configure.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         domain: z.string().min(1),
@@ -420,7 +441,7 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
         default: z.boolean().optional(),
         automaticSecurity: z.boolean().optional(),
         customDkimSelector: z.string().optional(),
-        region: z.enum(['global', 'eu']).optional(),
+        region: z.enum(["global", "eu"]).optional(),
       }),
     },
     async ({
@@ -446,17 +467,17 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
         region,
       });
       return {
-        content: [{ type: 'text', text: jsonText(created) }],
+        content: [{ type: "text", text: jsonText(created) }],
       };
     },
   );
 
   registerSendgridTool(
     server,
-    'validate_authenticated_domain',
+    "validate_authenticated_domain",
     {
       description:
-        'Validate DNS for an authenticated domain. Returns validation results and errors.',
+        "Validate DNS for an authenticated domain. Returns validation results and errors.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         id: z.number().int().positive(),
@@ -465,7 +486,7 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     async ({ id }) => ({
       content: [
         {
-          type: 'text',
+          type: "text",
           text: jsonText(await client.validateAuthenticatedDomain(id)),
         },
       ],
@@ -474,10 +495,10 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
 
   registerSendgridTool(
     server,
-    'validate_branded_link',
+    "validate_branded_link",
     {
       description:
-        'Validate DNS for a branded link (click-tracking domain) by ID.',
+        "Validate DNS for a branded link (click-tracking domain) by ID.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         id: z.number().int().positive(),
@@ -485,17 +506,17 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     },
     async ({ id }) => ({
       content: [
-        { type: 'text', text: jsonText(await client.validateBrandedLink(id)) },
+        { type: "text", text: jsonText(await client.validateBrandedLink(id)) },
       ],
     }),
   );
 
   registerSendgridTool(
     server,
-    'update_branded_link',
+    "update_branded_link",
     {
       description:
-        'Update a branded link (e.g. set default=true for click-tracking domain).',
+        "Update a branded link (e.g. set default=true for click-tracking domain).",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         id: z.number().int().positive(),
@@ -509,22 +530,22 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
         subdomain,
       });
       return {
-        content: [{ type: 'text', text: jsonText(updated) }],
+        content: [{ type: "text", text: jsonText(updated) }],
       };
     },
   );
 
   registerSendgridTool(
     server,
-    'create_alert',
+    "create_alert",
     {
       description:
-        'Create a SendGrid alert (usage_limit or stats_notification).',
+        "Create a SendGrid alert (usage_limit or stats_notification).",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
-        type: z.enum(['usage_limit', 'stats_notification']),
+        type: z.enum(["usage_limit", "stats_notification"]),
         emailTo: z.email().optional(),
-        frequency: z.enum(['daily', 'weekly', 'monthly']).optional(),
+        frequency: z.enum(["daily", "weekly", "monthly"]).optional(),
         percentage: z.number().int().min(1).max(100).optional(),
       }),
     },
@@ -536,22 +557,22 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
         percentage,
       });
       return {
-        content: [{ type: 'text', text: jsonText(created) }],
+        content: [{ type: "text", text: jsonText(created) }],
       };
     },
   );
 
   registerSendgridTool(
     server,
-    'update_alert',
+    "update_alert",
     {
-      description: 'Update an existing SendGrid alert by ID.',
+      description: "Update an existing SendGrid alert by ID.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         id: z.number().int().positive(),
-        type: z.enum(['usage_limit', 'stats_notification']).optional(),
+        type: z.enum(["usage_limit", "stats_notification"]).optional(),
         emailTo: z.email().optional(),
-        frequency: z.enum(['daily', 'weekly', 'monthly']).optional(),
+        frequency: z.enum(["daily", "weekly", "monthly"]).optional(),
         percentage: z.number().int().min(1).max(100).optional(),
       }),
     },
@@ -563,16 +584,16 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
         percentage,
       });
       return {
-        content: [{ type: 'text', text: jsonText(updated) }],
+        content: [{ type: "text", text: jsonText(updated) }],
       };
     },
   );
 
   registerSendgridTool(
     server,
-    'delete_alert',
+    "delete_alert",
     {
-      description: 'Delete a SendGrid alert by ID.',
+      description: "Delete a SendGrid alert by ID.",
       inputSchema: z.object({
         confirmToken: ConfirmTokenSchema,
         id: z.number().int().positive(),
@@ -581,7 +602,7 @@ export function registerAccountTools(server: McpServer, client: SendGridClient) 
     async ({ id }) => {
       await client.deleteAlert(id);
       return {
-        content: [{ type: 'text', text: `Alert ID ${id} deleted.` }],
+        content: [{ type: "text", text: `Alert ID ${id} deleted.` }],
       };
     },
   );

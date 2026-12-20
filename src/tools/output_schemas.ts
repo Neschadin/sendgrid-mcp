@@ -1,5 +1,5 @@
-import { z } from 'zod';
-import type { ResponseFormat } from './tool_utils';
+import { z } from "zod";
+import type { ResponseFormat } from "./tool_utils";
 
 export function jsonText(data: unknown): string {
   return JSON.stringify(data, null, 2);
@@ -38,15 +38,15 @@ export function paginateArray<T>(items: T[], limit = 50, offset = 0) {
 export function formatReadResponse<T extends Record<string, unknown> | object>(
   structuredContent: T,
   markdownText: string,
-  responseFormat: ResponseFormat = 'markdown',
+  responseFormat: ResponseFormat = "markdown",
 ) {
   return {
     structuredContent,
     content: [
       {
-        type: 'text' as const,
+        type: "text" as const,
         text:
-          responseFormat === 'json'
+          responseFormat === "json"
             ? jsonText(structuredContent)
             : markdownText,
       },
@@ -57,7 +57,7 @@ export function formatReadResponse<T extends Record<string, unknown> | object>(
 export function jsonReadResult<T extends Record<string, unknown> | object>(
   structuredContent: T,
   markdownText?: string,
-  responseFormat: ResponseFormat = 'markdown',
+  responseFormat: ResponseFormat = "markdown",
 ) {
   return formatReadResponse(
     structuredContent,
@@ -80,21 +80,21 @@ export const PreflightOutputSchema = z.object({
   ok: z.boolean(),
   blockers: z.array(
     z.object({
-      severity: z.literal('blocker'),
+      severity: z.literal("blocker"),
       code: z.string(),
       message: z.string(),
     }),
   ),
   warnings: z.array(
     z.object({
-      severity: z.literal('warning'),
+      severity: z.literal("warning"),
       code: z.string(),
       message: z.string(),
     }),
   ),
   info: z.array(
     z.object({
-      severity: z.literal('info'),
+      severity: z.literal("info"),
       code: z.string(),
       message: z.string(),
     }),
@@ -124,7 +124,7 @@ export const BatchIdOutputSchema = z.object({
 
 export const ScheduledSendSchema = z.object({
   batch_id: z.string(),
-  status: z.enum(['pause', 'cancel']),
+  status: z.enum(["pause", "cancel"]),
 });
 
 export const ScheduledSendListOutputSchema = z.object({
@@ -226,9 +226,11 @@ export const AuthenticatedDomainSchema = z
   })
   .passthrough();
 
-export const AuthenticatedDomainsListOutputSchema = PaginationMetaSchema.extend({
-  domains: z.array(AuthenticatedDomainSchema),
-});
+export const AuthenticatedDomainsListOutputSchema = PaginationMetaSchema.extend(
+  {
+    domains: z.array(AuthenticatedDomainSchema),
+  },
+);
 
 export const BrandedLinkSchema = z
   .object({
@@ -295,9 +297,11 @@ export const InboundParseSettingSchema = z
   })
   .passthrough();
 
-export const InboundParseSettingsListOutputSchema = PaginationMetaSchema.extend({
-  settings: z.array(InboundParseSettingSchema),
-});
+export const InboundParseSettingsListOutputSchema = PaginationMetaSchema.extend(
+  {
+    settings: z.array(InboundParseSettingSchema),
+  },
+);
 
 export const TemplateListItemSchema = z.object({
   id: z.string(),
@@ -337,7 +341,7 @@ export const MessageActivitySchema = z
 
 export const SearchMessageActivityOutputSchema = PaginationMetaSchema.extend({
   messages: z.array(MessageActivitySchema),
-  source: z.enum(['activity', 'logs']).optional(),
+  source: z.enum(["activity", "logs"]).optional(),
   note: z.string().optional(),
 });
 
@@ -402,21 +406,21 @@ export const ListSuppressionsOutputSchema = PaginationMetaSchema.extend({
 });
 
 export const StatsDimensionSchema = z.enum([
-  'global',
-  'category',
-  'category_sums',
-  'mailbox_provider',
-  'geo',
-  'browser',
-  'device',
-  'client',
+  "global",
+  "category",
+  "category_sums",
+  "mailbox_provider",
+  "geo",
+  "browser",
+  "device",
+  "client",
 ]);
 
 export const EmailStatsOutputSchema = z.object({
   startDate: z.string(),
   endDate: z.string().nullable(),
   dimension: StatsDimensionSchema.optional(),
-  aggregatedBy: z.enum(['day', 'week', 'month']).optional(),
+  aggregatedBy: z.enum(["day", "week", "month"]).optional(),
   note: z.string().optional(),
   totals: z.object({
     requests: z.number(),
@@ -450,7 +454,7 @@ export const ScopesOutputSchema = z.object({
 });
 
 export const ManageEventWebhookOutputSchema = z.object({
-  action: z.enum(['create', 'delete', 'test']),
+  action: z.enum(["create", "delete", "test"]),
   id: z.string().nullable(),
   url: z.string().nullable(),
   webhook: EventWebhookSchema.optional(),

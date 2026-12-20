@@ -1,10 +1,10 @@
-import { join } from 'node:path';
-import type { SkillCatalog } from '@modelcontextprotocol/server/ext/skills';
-import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node';
-import { logInfo, logWarn } from './logger';
+import { join } from "node:path";
+import type { SkillCatalog } from "@modelcontextprotocol/server/ext/skills";
+import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node";
+import { logInfo, logWarn } from "./logger";
 
 export function skillsDirectory(): string {
-  return join(import.meta.dir, '..', 'skills');
+  return join(import.meta.dir, "..", "skills");
 }
 
 async function directoryExists(path: string): Promise<boolean> {
@@ -31,7 +31,7 @@ export async function loadSendgridSkills(): Promise<SkillCatalog | undefined> {
   logInfo(
     `Loaded ${skills.entries.length} MCP skill(s): ${skills.entries
       .map((entry) => entry.frontmatter.name)
-      .join(', ')}`,
+      .join(", ")}`,
   );
   return skills;
 }

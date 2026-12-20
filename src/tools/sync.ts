@@ -1,21 +1,18 @@
-import type { McpServer } from '@modelcontextprotocol/server';
-import { z } from 'zod';
-import type { SendGridClient } from '../client';
-import {
-  jsonReadResult,
-  SyncTemplateIdsOutputSchema,
-} from './output_schemas';
-import { registerSendgridTool } from './tool_utils';
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import type { SendGridClient } from "../client";
+import { jsonReadResult, SyncTemplateIdsOutputSchema } from "./output_schemas";
+import { registerSendgridTool } from "./tool_utils";
 
 const ConstantsPathSchema = z
   .string()
   .min(1)
   .refine(
     (value) => /\.(ts|js|mjs|cjs)$/iu.test(value),
-    'constantsPath must be a .ts, .js, .mjs, or .cjs file',
+    "constantsPath must be a .ts, .js, .mjs, or .cjs file",
   )
   .describe(
-    'Absolute path to a local file that exports or defines SENDGRID_TEMPLATES.',
+    "Absolute path to a local file that exports or defines SENDGRID_TEMPLATES.",
   );
 
 /**
@@ -43,13 +40,13 @@ function parseTemplatesFromSource(source: string): Record<string, string> {
 export function registerSyncTools(server: McpServer, client: SendGridClient) {
   registerSendgridTool(
     server,
-    'sync_template_ids',
+    "sync_template_ids",
     {
       description: [
-        'Read a TypeScript/JavaScript file containing a SENDGRID_TEMPLATES object and compare it with real templates in SendGrid.',
-        'Reports: which IDs are placeholder (d-xxx), which do not exist in SendGrid, and which are real.',
-        'This is an opt-in local sync helper; provide constantsPath explicitly.',
-      ].join(' '),
+        "Read a TypeScript/JavaScript file containing a SENDGRID_TEMPLATES object and compare it with real templates in SendGrid.",
+        "Reports: which IDs are placeholder (d-xxx), which do not exist in SendGrid, and which are real.",
+        "This is an opt-in local sync helper; provide constantsPath explicitly.",
+      ].join(" "),
       inputSchema: z.object({
         constantsPath: ConstantsPathSchema,
       }),
@@ -98,7 +95,7 @@ export function registerSyncTools(server: McpServer, client: SendGridClient) {
         } else {
           const active = sgTemplate.versions.find((v) => v.active === 1);
           rows.push(
-            `OK  '${key}': '${id}' -> "${sgTemplate.name}" (active: "${active?.subject ?? 'none'}")`,
+            `OK  '${key}': '${id}' -> "${sgTemplate.name}" (active: "${active?.subject ?? "none"}")`,
           );
           okCount++;
         }
@@ -133,7 +130,7 @@ export function registerSyncTools(server: McpServer, client: SendGridClient) {
         }
       }
 
-      return jsonReadResult(structured, summary.join('\n'));
+      return jsonReadResult(structured, summary.join("\n"));
     },
   );
 }

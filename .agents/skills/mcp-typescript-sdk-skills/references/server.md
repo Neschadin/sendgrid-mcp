@@ -5,12 +5,15 @@
 `loadSkills` reads a folder of skills once; passing it in `extensions` serves it on a server.
 
 ```ts source="../../../examples/guides/servers/skills.examples.ts#loadSkills_basic"
-import { McpServer } from '@modelcontextprotocol/server';
-import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node';
+import { McpServer } from "@modelcontextprotocol/server";
+import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node";
 
-const skills = await loadSkills('./skills');
+const skills = await loadSkills("./skills");
 
-const server = new McpServer({ name: 'team-skills', version: '1.0.0' }, { extensions: [skills] });
+const server = new McpServer(
+  { name: "team-skills", version: "1.0.0" },
+  { extensions: [skills] },
+);
 ```
 
 The `extensions` option and the extension shape are experimental: how an extension is wired to a server may change in a minor release while the extensions SEPs settle.
@@ -33,7 +36,7 @@ skills/
 `SKILL.md` starts with YAML frontmatter holding `name` (the same as the skill's folder name) and `description`. Print the URIs the catalog publishes:
 
 ```ts source="../../../examples/guides/servers/skills.examples.ts#entries"
-console.log(skills.entries.map(skill => skill.uri).join('\n'));
+console.log(skills.entries.map((skill) => skill.uri).join("\n"));
 ```
 
 It prints one `SKILL.md` URI per skill, sorted:
@@ -48,9 +51,15 @@ skill://git-workflow/SKILL.md
 Pass the same catalog to each server your handler creates.
 
 ```ts source="../../../examples/guides/servers/skills.examples.ts#extensions_perRequest"
-import { createMcpHandler } from '@modelcontextprotocol/server';
+import { createMcpHandler } from "@modelcontextprotocol/server";
 
-const handler = createMcpHandler(() => new McpServer({ name: 'team-skills', version: '1.0.0' }, { extensions: [skills] }));
+const handler = createMcpHandler(
+  () =>
+    new McpServer(
+      { name: "team-skills", version: "1.0.0" },
+      { extensions: [skills] },
+    ),
+);
 ```
 
 The catalog keeps metadata only (paths, digests, sizes, frontmatter); each read goes to the folder, and the SDK serves the bytes only if they still match the published digest. It sends a file as `text` whenever its bytes are valid UTF-8 (a BOM included), whatever its MIME type, and as a base64 `blob` otherwise.
@@ -85,7 +94,10 @@ Every open `subscriptions/listen` stream that opted in to resource list changes 
 Pass the files to `memorySkillFiles` where there is no file system, such as Workers or tests.
 
 ```ts source="../../../examples/guides/servers/skills.examples.ts#memorySkillFiles"
-import { memorySkillFiles, SkillsExtension } from '@modelcontextprotocol/server/ext/skills';
+import {
+  memorySkillFiles,
+  SkillsExtension,
+} from "@modelcontextprotocol/server/ext/skills";
 
 const RELEASE_NOTES_MD = `---
 name: release-notes
@@ -94,7 +106,9 @@ description: Write release notes from merged pull requests.
 # Release notes
 `;
 
-const inline = await SkillsExtension.load(memorySkillFiles({ 'release-notes/SKILL.md': RELEASE_NOTES_MD }));
+const inline = await SkillsExtension.load(
+  memorySkillFiles({ "release-notes/SKILL.md": RELEASE_NOTES_MD }),
+);
 ```
 
 `memorySkillFiles` re-reads the object you pass whenever the catalog rescans (at load and on `reload()`), so `reload()` sees files you add or change later.
@@ -104,31 +118,36 @@ const inline = await SkillsExtension.load(memorySkillFiles({ 'release-notes/SKIL
 Implement `SkillFiles`, two functions over relative paths, to load from any store.
 
 ```ts source="../../../examples/guides/servers/skills.examples.ts#skillFiles_custom"
-import type { SkillFiles } from '@modelcontextprotocol/server/ext/skills';
+import type { SkillFiles } from "@modelcontextprotocol/server/ext/skills";
 
 // Two operations over '/'-separated paths, '' being the root: here, a key-value store of objects.
 function bucketSkillFiles(bucket: ReadonlyMap<string, Uint8Array>): SkillFiles {
-    return {
-        async list(dir) {
-            const prefix = dir === '' ? '' : `${dir}/`;
-            const children = new Map<string, 'file' | 'directory'>();
-            for (const key of bucket.keys()) {
-                if (!key.startsWith(prefix)) continue;
-                const [name, ...rest] = key.slice(prefix.length).split('/');
-                if (name !== undefined) children.set(name, rest.length > 0 ? 'directory' : 'file');
-            }
-            return [...children].map(([name, kind]) => ({ name, kind }));
-        },
-        async read(key) {
-            const bytes = bucket.get(key);
-            if (bytes === undefined) throw new Error(`no object ${key}`);
-            return bytes;
-        }
-    };
+  return {
+    async list(dir) {
+      const prefix = dir === "" ? "" : `${dir}/`;
+      const children = new Map<string, "file" | "directory">();
+      for (const key of bucket.keys()) {
+        if (!key.startsWith(prefix)) continue;
+        const [name, ...rest] = key.slice(prefix.length).split("/");
+        if (name !== undefined)
+          children.set(name, rest.length > 0 ? "directory" : "file");
+      }
+      return [...children].map(([name, kind]) => ({ name, kind }));
+    },
+    async read(key) {
+      const bytes = bucket.get(key);
+      if (bytes === undefined) throw new Error(`no object ${key}`);
+      return bytes;
+    },
+  };
 }
 
 const fromBucket = await SkillsExtension.load(
-    bucketSkillFiles(new Map([['release-notes/SKILL.md', new TextEncoder().encode(RELEASE_NOTES_MD)]]))
+  bucketSkillFiles(
+    new Map([
+      ["release-notes/SKILL.md", new TextEncoder().encode(RELEASE_NOTES_MD)],
+    ]),
+  ),
 );
 ```
 
@@ -139,8 +158,8 @@ The catalog logic (discovery, digests, rule checks, paging, verified reads) is t
 Build entries with `skillEntry` and serve them from a `SkillSource` when the catalog depends on the request.
 
 ```ts source="../../../examples/guides/servers/skills.examples.ts#skillSource"
-import type { SkillSource } from '@modelcontextprotocol/server/ext/skills';
-import { skillEntry } from '@modelcontextprotocol/server/ext/skills';
+import type { SkillSource } from "@modelcontextprotocol/server/ext/skills";
+import { skillEntry } from "@modelcontextprotocol/server/ext/skills";
 
 const ON_CALL_MD = `---
 name: on-call
@@ -148,12 +167,15 @@ description: Handle a page while on call.
 ---
 # On call
 `;
-const onCall = await skillEntry('on-call', { 'SKILL.md': ON_CALL_MD });
+const onCall = await skillEntry("on-call", { "SKILL.md": ON_CALL_MD });
 
 const source: SkillSource = {
-    list: async () => ({ skills: [onCall] }),
-    get: async uri => (uri === onCall.uri ? onCall : undefined),
-    read: async uri => (uri === onCall.uri ? { text: ON_CALL_MD, mimeType: 'text/markdown' } : undefined)
+  list: async () => ({ skills: [onCall] }),
+  get: async (uri) => (uri === onCall.uri ? onCall : undefined),
+  read: async (uri) =>
+    uri === onCall.uri
+      ? { text: ON_CALL_MD, mimeType: "text/markdown" }
+      : undefined,
 };
 const generated = new SkillsExtension({ source });
 ```
@@ -165,8 +187,9 @@ Every source method receives the request context (`ctx`), so you can list differ
 Route warnings where you want them; by default they go to stderr.
 
 ```ts source="../../../examples/guides/servers/skills.examples.ts#onWarning"
-const checked = await loadSkills('./skills', {
-    onWarning: ({ path, message }) => console.error(`skills: ${path}: ${message}`)
+const checked = await loadSkills("./skills", {
+  onWarning: ({ path, message }) =>
+    console.error(`skills: ${path}: ${message}`),
 });
 ```
 

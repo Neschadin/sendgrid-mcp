@@ -1,20 +1,20 @@
 #!/usr/bin/env bun
-import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { SendGridClient } from './client';
-import { buildServerInstructions, loadConfig } from './config';
-import { startHttpServer } from './http';
-import { logError, logInfo, logWarn } from './logger';
-import { loadSendgridSkills } from './mcp_skills';
-import { buildServer } from './server';
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { SendGridClient } from "./client";
+import { buildServerInstructions, loadConfig } from "./config";
+import { startHttpServer } from "./http";
+import { logError, logInfo, logWarn } from "./logger";
+import { loadSendgridSkills } from "./mcp_skills";
+import { buildServer } from "./server";
 import {
   startWebhookReceiverFromEnv,
   stopWebhookReceiver,
-} from './webhook_receiver';
+} from "./webhook_receiver";
 
 async function main() {
   const env = loadConfig();
-  if (!env.apiKey.startsWith('SG.')) {
-    logWarn('SENDGRID_API_KEY does not start with SG.');
+  if (!env.apiKey.startsWith("SG.")) {
+    logWarn("SENDGRID_API_KEY does not start with SG.");
   }
   try {
     startWebhookReceiverFromEnv();
@@ -36,13 +36,13 @@ async function main() {
       skills,
     );
     server.server.onclose = () => {
-      logInfo('Transport closed');
+      logInfo("Transport closed");
       stopWebhookReceiver();
     };
     return server;
   };
 
-  if (env.transport === 'http' && env.http) {
+  if (env.transport === "http" && env.http) {
     const endpoint = startHttpServer({ factory, http: env.http });
     let shuttingDown = false;
     const shutdown = async (signal: string) => {
@@ -56,13 +56,13 @@ async function main() {
         process.exit(0);
       }
     };
-    process.on('SIGINT', () => {
-      void shutdown('SIGINT');
+    process.on("SIGINT", () => {
+      void shutdown("SIGINT");
     });
-    process.on('SIGTERM', () => {
-      void shutdown('SIGTERM');
+    process.on("SIGTERM", () => {
+      void shutdown("SIGTERM");
     });
-    logInfo('Server started');
+    logInfo("Server started");
     return;
   }
 
@@ -85,14 +85,14 @@ async function main() {
     }
   };
 
-  process.on('SIGINT', () => {
-    void shutdown('SIGINT');
+  process.on("SIGINT", () => {
+    void shutdown("SIGINT");
   });
-  process.on('SIGTERM', () => {
-    void shutdown('SIGTERM');
+  process.on("SIGTERM", () => {
+    void shutdown("SIGTERM");
   });
 
-  logInfo('Server started');
+  logInfo("Server started");
 }
 
 main().catch((err) => {
